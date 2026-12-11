@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Santapan</title>
+<link rel="icon" href="assets/favicon.png">
+<meta name="claude:search" content="Santapan, a weekly meal planner app for Indonesian households in a light, warm green, turmeric and chili palette. One question per screen covers household size, meals and cooking days, kitchen appliances shown as an illustrated kitchen, diet and allergies, cuisine style, calories, dislikes, ingredients already at home and a weekly budget slider. It then builds a menu list with swap buttons, recipe sheets and a priced, tickable shopping list, like a meal-plan or grocery-planning app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE friendly, light, practical: Santapan, a pocket kitchen helper
+   IDEA a tidy phone app on a sage tablecloth, one question per screen
+   PICTURE illustrated kitchen, ingredient tiles and dish plates drawn in SVG
+   COLOUR warm off-white ground, white cards, logo green actions, turmeric + chili accents, light green tint for selected
+   TYPE Plus Jakarta Sans 800/700/500. LAYOUT centred 760px app column, sticky pill CTA */
+:root{color-scheme:light;--bg:#faf8f2;--sur:#fff;--s1:#eef6e9;--s2:#fdf4df;--pri:#2f8a4f;--pri2:#247442;--prink:#fff;--ink:#1d3b2c;--mut:#6c786f;--line:#e8ebe2;--sel:#e3f1dc;--selink:#1a4b36;--kun:#efb23e;--cab:#d6452f;--warn:#c8402e;--brand:linear-gradient(90deg,#7bb04a,#2f8a4f 40%,#efb23e 75%,#d6452f)}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
+h1,h2,h3,p{margin:0}h1,h2{text-wrap:balance;line-height:1.12}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="s-round" viewBox="0 0 48 48"><circle cx="24" cy="27" r="15" fill="currentColor" stroke="#0000001a"/><ellipse cx="18" cy="21" rx="5" ry="3.5" fill="#fff" opacity=".4"/><path d="M24 12c0-3 2-5 5-6" stroke="#4d8a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="s-long" viewBox="0 0 48 48"><path d="M8 38C18 36 30 28 38 13c1.5-3 4-2 3.5 1C38 30 24 41 10 42c-3 0-4.5-3-2-4z" fill="currentColor"/><path d="M38 13c0-4 2-6 5-7" stroke="#4d8a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M14 37c8-2 16-8 21-17" stroke="#fff" stroke-width="2" opacity=".35" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="s-leaf" viewBox="0 0 48 48"><path d="M24 44C10 36 8 18 22 6c14 10 16 28 2 38z" fill="currentColor"/><path d="M24 42V12" stroke="#fff" stroke-width="2" opacity=".45"/><path d="M13 29c6-2 9 0 11 4M35 25c-6-1-9 1-11 5" stroke="#fff" stroke-width="1.6" opacity=".35" fill="none"/></symbol>
+<symbol id="s-bottle" viewBox="0 0 48 48"><rect x="19" y="4" width="10" height="6" rx="2" fill="#3d4a39"/><path d="M20 10h8v6c5 2 7 5 7 9v16a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V25c0-4 2-7 7-9z" fill="currentColor" stroke="#0000001f"/><rect x="15" y="26" width="18" height="11" rx="2" fill="#fff" opacity=".7"/></symbol>
+<symbol id="s-pack" viewBox="0 0 48 48"><path d="M12 13h24l3 29a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z" fill="currentColor" stroke="#00000024"/><path d="M12 13l3-7h18l3 7z" fill="currentColor" stroke="#00000024"/><rect x="13" y="23" width="22" height="12" rx="2" fill="#fff" opacity=".7"/><rect x="17" y="27" width="14" height="4" rx="1" fill="#5a9c2e" opacity=".6"/></symbol>
+<symbol id="s-egg" viewBox="0 0 48 48"><ellipse cx="24" cy="26" rx="13" ry="16" fill="currentColor" stroke="#0000001f"/><ellipse cx="19" cy="19" rx="4" ry="5" fill="#fff" opacity=".5"/></symbol>
+<symbol id="s-fish" viewBox="0 0 48 48"><path d="M5 24c8-10 22-12 32-2l7-6v16l-7-6C27 36 13 34 5 24z" fill="currentColor"/><circle cx="13" cy="22" r="2" fill="#1f2b1c"/><path d="M20 18c3 3 3 9 0 12" stroke="#fff" stroke-width="1.6" opacity=".45" fill="none"/></symbol>
+<symbol id="s-drum" viewBox="0 0 48 48"><ellipse cx="30" cy="19" rx="13" ry="11" transform="rotate(-35 30 19)" fill="currentColor"/><path d="M21 27L11 37" stroke="#f4efe4" stroke-width="6" stroke-linecap="round"/><circle cx="8" cy="37" r="4" fill="#f4efe4"/><circle cx="11" cy="41" r="4" fill="#f4efe4"/><ellipse cx="26" cy="13" rx="5" ry="3" transform="rotate(-35 26 13)" fill="#fff" opacity=".35"/></symbol>
+<symbol id="s-steak" viewBox="0 0 48 48"><path d="M10 18c4-8 20-10 28-4 6 5 4 16-4 20-8 5-22 6-26-2-2-4 0-9 2-14z" fill="currentColor"/><path d="M14 24c6 2 14 1 20-4M16 32c5 0 10-2 14-5" stroke="#fff" stroke-width="2" opacity=".5" fill="none"/></symbol>
+<symbol id="s-block" viewBox="0 0 48 48"><path d="M7 18l17-8 17 8v16l-17 8-17-8z" fill="currentColor" stroke="#00000024"/><path d="M7 18l17 8 17-8-17-8z" fill="#fff" opacity=".35"/><path d="M24 26v16" stroke="#00000024"/></symbol>
+<symbol id="s-banana" viewBox="0 0 48 48"><path d="M9 14c2 16 16 26 32 22 2-.5 2-3 0-3C27 34 17 26 13 12c-1-3-4-2-4 2z" fill="currentColor"/><path d="M9 13l-1-5" stroke="#6b5a2a" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="s-dots" viewBox="0 0 48 48"><g fill="currentColor" stroke="#0000001f"><circle cx="17" cy="19" r="8"/><circle cx="31" cy="21" r="8"/><circle cx="23" cy="33" r="8"/></g><circle cx="14" cy="16" r="2.5" fill="#fff" opacity=".45"/><circle cx="28" cy="18" r="2.5" fill="#fff" opacity=".45"/></symbol>
+<symbol id="s-shrimp" viewBox="0 0 48 48"><path d="M36 14C22 8 9 16 11 30c1 7 8 10 14 8" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M25 38l-6 6M25 38l2 7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="13" r="1.8" fill="#1f2b1c"/></symbol>
+<symbol id="s-corn" viewBox="0 0 48 48"><ellipse cx="24" cy="21" rx="9" ry="16" fill="currentColor"/><path d="M18 13h12M16 19h16M16 25h16M18 31h12M24 6v30" stroke="#c99a1d" stroke-width="1" opacity=".7"/><path d="M15 25c-6 6-6 14 4 18 0-8 1-12 5-16M33 25c6 6 6 14-4 18 0-8-1-12-5-16" fill="#7cb342"/></symbol>
+<symbol id="i-hat" viewBox="0 0 24 24"><path d="M7 18h10v-4.2A4 4 0 1 0 14.7 6a3.5 3.5 0 0 0-5.4 0A4 4 0 1 0 7 13.8z" fill="currentColor"/><rect x="7" y="18.5" width="10" height="2.5" rx="1" fill="currentColor"/></symbol>
+</defs></svg>
+<style>
+.shell{max-width:760px;margin:0 auto;min-height:100vh;background:var(--sur);display:flex;flex-direction:column;position:relative}
+@media(min-width:800px){.shell{margin:24px auto;min-height:calc(100vh - 48px);border-radius:28px;box-shadow:0 20px 60px light-dark(#4b6b3a22,#0006)}}
+.top{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;padding:14px 14px 4px}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.ib:hover{background:var(--s1)}
+.ib svg{width:22px;height:22px}
+.logo{justify-self:center;display:flex;align-items:center;gap:8px;font:700 21px/1 Poppins,"Plus Jakarta Sans",sans-serif;color:#1a4b36;letter-spacing:-.2px}
+.logo img{width:34px;height:34px}
+.prog{height:5px;background:var(--s1);border-radius:9px;margin:6px 22px 0;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--brand);background-size:calc(100vw) 100%;border-radius:9px;transition:width .35s}
+.body{flex:1;padding:22px 22px 28px}
+.cta{position:sticky;bottom:0;padding:14px 22px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#0000,var(--sur) 28%);display:flex;gap:10px;z-index:5}
+@media(min-width:800px){.cta{border-radius:0 0 28px 28px}}
+.bp{flex:1;min-height:54px;border-radius:999px;background:var(--pri);color:var(--prink);font-weight:700;font-size:17px;box-shadow:0 6px 18px #2f8a4f33}.bp:hover{background:var(--pri2)}
+.bs{min-height:54px;border-radius:999px;padding:0 20px;border:1.5px solid var(--line);font-weight:700;background:var(--sur)}
+.q{font:700 clamp(26px,4.4vw,32px)/1.15 Poppins,"Plus Jakarta Sans",sans-serif;color:#1a4b36;letter-spacing:-.3px}
+.sub{color:var(--mut);margin:6px 0 22px;font-size:15px}
+.h3{font-weight:700;font-size:17px;margin:26px 0 10px}
+.err{color:var(--warn);font-weight:600;margin-top:12px}
+</style>
+<style>
+.list{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:12px 14px;border:1.5px solid var(--line);border-radius:18px;background:var(--sur);min-height:66px;transition:border-color .15s,background .15s}
+.opt[aria-pressed=true]{border-color:var(--pri);background:var(--s1)}
+.opt b{display:block;font-size:16px}.opt small{display:block;color:var(--mut);font-size:13px}
+.sw{width:42px;height:42px;border-radius:12px;flex:none}
+.av{width:44px;height:44px;border-radius:50%;background:var(--s1);display:grid;place-items:center;color:var(--pri);flex:none}.av svg{width:22px;height:22px}
+.tick{margin-left:auto;width:28px;height:28px;border-radius:9px;border:1.5px solid var(--line);display:grid;place-items:center;flex:none;color:transparent}
+.radio{border-radius:50%}
+[aria-pressed=true]>.tick{background:var(--pri);border-color:var(--pri);color:#fff}
+.tick svg{width:16px;height:16px}
+.stp{display:flex;align-items:center;gap:10px;margin-left:auto}
+.stp button{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);font-size:22px;line-height:1;display:grid;place-items:center}
+.stp button.plus{background:var(--pri);border-color:var(--pri);color:#fff}
+.stp output{min-width:2ch;text-align:center;font-weight:800;font-size:20px}
+.sumrow{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:16px;background:var(--s1);margin-top:12px;font-weight:600}
+.sumrow b{font-size:24px;color:var(--pri)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dp{height:70px;border-radius:14px;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:14px}
+.dp .tick{margin:0;width:22px;height:22px;border-radius:50%}
+.dp[aria-pressed=true]{border-color:var(--pri);background:var(--s1)}
+.dp[aria-pressed=true] .tick{background:var(--pri);border-color:var(--pri);color:#fff}
+.cap{color:var(--mut);font-size:13px;text-align:center;margin-top:8px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:16px 10px;border:1.5px solid var(--line);border-radius:18px;min-height:112px;background:var(--sur)}
+.tile svg.li{width:26px;height:26px;color:var(--pri)}
+.tile b{font-size:15px}.tile small{color:var(--mut);font-size:12px;line-height:1.35}
+.tile[aria-pressed=true]{border-color:var(--pri);background:var(--s1)}
+.tile .art{width:64px;height:64px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px 6px 8px;min-height:42px;font-weight:600;font-size:14px;background:var(--sur)}
+.chip.np{padding-left:14px}
+.chip svg{width:24px;height:24px}
+.chip[aria-pressed=true]{background:var(--sel);border-color:var(--pri);color:var(--selink)}
+.search{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:14px;padding:0 14px;background:var(--s1);min-height:48px;margin-bottom:14px}
+.search svg{width:20px;height:20px;color:var(--mut);flex:none}
+.search input{flex:1;border:0;background:none;font-size:16px;outline:0;min-height:46px}
+</style>
+<style>
+.kit{border-radius:24px;padding:14px;background:linear-gradient(#f4f7ef 0 64%,#f6ead0 64%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:420px){.kit{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ap{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px 10px;border-radius:18px;border:2px solid transparent;background:light-dark(#ffffffb8,#ffffff10);transition:box-shadow .2s,border-color .2s}
+.ap svg{width:100%;max-width:110px;height:84px}
+.ap span{font-size:13px;font-weight:700;padding:3px 11px;border-radius:999px;background:var(--sur);color:var(--mut)}
+.ap[aria-pressed=true]{border-color:var(--pri);box-shadow:0 0 0 5px light-dark(#5a9c2e2e,#8fcc5e33),0 0 24px light-dark(#5a9c2e55,#8fcc5e44)}
+.ap[aria-pressed=true] span{background:var(--pri);color:var(--prink)}
+.ap[disabled]{cursor:default}
+.pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+.pills button{flex:none;border-radius:999px;padding:7px 16px;min-height:38px;font-weight:600;font-size:14px;background:var(--s1);color:var(--mut)}
+.pills button[aria-pressed=true]{background:var(--pri);color:#fff}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.pt{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px 10px;border-radius:16px;border:1.5px solid var(--line);background:var(--sur);min-height:104px}
+.pt svg{width:46px;height:46px}
+.pt small{font-size:12.5px;font-weight:600;line-height:1.25;text-align:center}
+.pt[aria-pressed=true]{border-color:var(--pri);background:var(--s1)}
+.pt[aria-pressed=true]::after{content:"✓";position:absolute;top:6px;right:7px;width:20px;height:20px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.money{display:block;width:100%;text-align:center;font-size:clamp(42px,10vw,64px);font-weight:800;border:0;background:none;padding:0;outline:0}
+.money:focus{text-decoration:underline;text-decoration-color:var(--pri);text-underline-offset:8px}
+input[type=range]{width:100%;accent-color:var(--pri);height:32px;margin:14px 0 2px}
+.rl{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}
+.room{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:var(--s1);margin-top:18px}
+.room svg{width:22px;height:22px;flex:none;color:var(--pri);margin-top:2px}
+.room.bad{background:light-dark(#fdeee6,#3a1d12)}.room.bad svg{color:var(--warn)}
+.room b{display:block}.room small{color:var(--mut);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.stats div{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px}
+.stats b{display:block;font-size:22px;white-space:nowrap}.stats small{color:var(--mut);font-size:13px}
+</style>
+<style>
+.home{text-align:center}.hlogo{display:block;width:min(240px,58%);height:auto;margin:4px auto 6px}
+.feats{display:grid;gap:10px;text-align:start;max-width:480px;margin:0 auto}.feats div{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--sur);border:1.5px solid var(--line)}.feats b{display:block}.feats small{color:var(--mut);font-size:13px}
+.feats div:nth-child(2) .av{background:var(--s2);color:#c4870f}.feats div:nth-child(3) .av{background:#fdeae5;color:var(--cab)}
+.gen{display:flex;flex-direction:column;align-items:center;padding-top:clamp(20px,8vh,80px)}
+.orb{position:relative;width:220px;height:220px}
+.orb .ring{position:absolute;inset:0;animation:spin 9s linear infinite}
+.orb .ring svg{position:absolute;width:34px;height:34px;margin:-17px}
+.orb .mid{position:absolute;inset:52px;border-radius:50%;background:#fff;box-shadow:0 8px 24px #2f8a4f22;display:grid;place-items:center}
+.orb .mid img{width:84px;height:84px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gen h2{font-size:20px;margin:18px 0 20px}
+.chk{width:100%;max-width:440px;display:grid;gap:8px}
+.chk div{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--s1);color:var(--mut);font-weight:600;transition:color .2s}
+.chk i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff}
+.chk .on{color:var(--ink)}.chk .on i{background:var(--pri);border-color:var(--pri)}
+.chk .run i{border-color:var(--pri);border-top-color:transparent;animation:spin .8s linear infinite}
+</style>
+<style>
+.hero2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin:16px 0 12px}
+.cardb{border:1.5px solid var(--line);border-radius:20px;padding:16px;text-align:start;background:var(--sur)}
+.cardb .lbl{font-size:12px;color:var(--mut);font-weight:600}
+.cardb .amt{font-size:clamp(26px,5vw,34px);font-weight:800;white-space:nowrap;line-height:1.15;margin:2px 0 8px}
+.bar{height:7px;border-radius:9px;background:var(--s1);overflow:hidden}.bar i{display:block;height:100%;background:var(--pri)}
+.bar i.over{background:var(--warn)}
+.badge{display:inline-flex;align-items:center;gap:4px;margin-top:10px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--s1);color:var(--pri);white-space:nowrap}
+.badge.over{background:light-dark(#fdeee6,#3a1d12);color:var(--warn)}
+.cardb.gl{display:flex;flex-direction:column;gap:6px;justify-content:center;background:var(--s2);border-color:var(--s2)}.cardb.gl svg{color:#c4870f!important}
+.cardb.gl svg{width:30px;height:30px;color:var(--pri)}
+.cardb.gl b{font-size:17px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.facts span{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--s1);color:var(--mut);white-space:nowrap}
+.note{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:light-dark(#fff6e0,#33290f);font-size:14px}
+.seg{display:flex;background:var(--s1);border-radius:999px;padding:4px;margin:18px 0 6px}
+.seg button{flex:1;min-height:42px;border-radius:999px;font-weight:700;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--sur);color:var(--ink);box-shadow:0 2px 8px #0000001a}
+.dayh{font-weight:800;font-size:18px;margin:22px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
+.dayh small{font-weight:600;font-size:13px;color:var(--mut)}
+.mr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mr>button.op{display:flex;align-items:center;gap:12px;flex:1;text-align:start;min-height:64px}
+.mr .art{width:58px;height:58px;flex:none}
+.mr .ml{font-size:12px;color:var(--mut);font-weight:600}
+.mr .nm{font-weight:700;font-size:16px;line-height:1.25}
+.mr .nm small{font-weight:500;color:var(--mut)}
+.mr .mt{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swb{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mut);width:52px;min-height:52px;justify-content:center;border-radius:14px;border:1.5px solid var(--line)}
+.swb svg{width:18px;height:18px;color:var(--ink)}
+.swb:hover{border-color:var(--pri)}
+</style>
+<style>
+.shead{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:18px 0 6px}
+.shead b{font-size:28px;font-weight:800;white-space:nowrap}
+.cat{font-weight:800;font-size:15px;margin:22px 0 4px;color:var(--pri)}
+.sr{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.sr .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;color:transparent;font-size:13px;font-weight:800}
+.sr svg{width:38px;height:38px;flex:none}
+.sr .nm{flex:1;font-weight:600}.sr .nm small{display:block;font-weight:500;color:var(--mut);font-size:12.5px}
+.sr .q2{text-align:right;font-weight:700;white-space:nowrap;font-size:15px}.sr .q2 small{display:block;color:var(--mut);font-weight:600;font-size:13px}
+.sr[aria-pressed=true] .ck{background:var(--pri);border-color:var(--pri);color:#fff}
+.sr[aria-pressed=true] .nm,.sr[aria-pressed=true] .q2{opacity:.45;text-decoration:line-through}
+.mini{font-size:13px;color:var(--mut);margin-top:4px}
+.shbg{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:50}.shbg.an{animation:fade .2s}
+.sheet{background:var(--sur);width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:26px 26px 0 0}.an .sheet{animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}@keyframes fade{from{opacity:0}}
+.shero{position:relative;background:var(--s1);display:grid;place-items:center;padding:26px 0 18px}
+.shero .art{width:190px;height:190px}
+.shero .ib{position:absolute;top:12px;right:12px;background:var(--sur)}
+.sbody{padding:18px 22px 28px}
+.sbody h2{font-size:24px;font-weight:800}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.acts button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:10px 4px;border-radius:14px;background:var(--s1)}
+.acts svg{width:22px;height:22px;color:var(--pri)}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--line);border-radius:16px;overflow:hidden}
+.kv div{padding:12px;text-align:center;border-left:1.5px solid var(--line)}.kv div:first-child{border:0}
+.kv b{display:block;font-size:18px;white-space:nowrap}.kv small{color:var(--mut);font-size:12px}
+.tabs{display:flex;border-bottom:1.5px solid var(--line);margin:20px 0 6px}
+.tabs button{flex:1;min-height:46px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--pri)}
+.ir{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ir svg{width:34px;height:34px;flex:none}.ir b{min-width:84px;white-space:nowrap}
+.srv{display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px;font-weight:600}
+.comp{font-size:18px;font-weight:800;margin:22px 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.comp small{font-size:13px;color:var(--mut);font-weight:600}
+.grp{font-size:13px;font-weight:700;color:var(--pri);margin:14px 0 2px}
+.ir span small{display:block;color:var(--mut);font-size:12.5px}
+.tm{display:flex;gap:8px;align-items:center;margin-top:4px;font-style:normal;font-size:12.5px;font-weight:600;color:var(--mut)}.tm svg{width:14px;height:14px;vertical-align:-2px;margin-right:3px}.tm i{font-style:normal;padding:1px 8px;border-radius:999px;background:var(--s1)}
+.tip{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--s1);font-size:14px}
+.met{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--s1);color:var(--mut)}.met.otomatis{background:var(--pri);color:var(--prink)}
+.steps{counter-reset:s;display:grid;gap:12px;margin-top:12px}
+.steps p{display:flex;gap:12px}.steps p::before{counter-increment:s;content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--s1);color:var(--pri);font-weight:800;display:grid;place-items:center;font-size:14px}
+.steps p small{display:block;color:var(--mut);font-weight:700;font-size:12px}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+.t th{text-align:start;font-size:12px;color:var(--mut);font-weight:600;border-bottom:1.5px solid var(--line);padding:8px 10px 8px 0}
+.t td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:middle}
+.t .r{text-align:right;white-space:nowrap}
+.t td svg{width:30px;height:30px;vertical-align:middle;margin-right:8px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:first-child{padding-inline-start:0}.stack td:first-child::before{content:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<div class="shell" id="app"></div>
+
+<script>
+{
+/* ===== DATABASE BAHAN =====
+ [id, nama, kategori, harga per kg/L (Rp), satuan beli (g/ml), kkal per 100 g, tag, sumber]
+ tag: M daging darat, R daging merah, P babi, F ikan, S udang/seafood, E telur, D susu, N kacang tanah, K kedelai, G gluten, L cair
+ sumber: 1 SP2KP Kemendag DKI Jakarta Des 2026, 2 SP2KP Sep 2026, 0 estimasi */
+/* ===== KONFIGURASI ===== */
+const API_URL=''; // isi dengan URL Web App Apps Script setelah deploy (lihat README). Kosong = pakai data/seed.json
+const CAT={K:'Beras & karbohidrat',D:'Daging & unggas',I:'Ikan & seafood',T:'Telur, susu & olahan',N:'Tahu, tempe & kacang',S:'Sayur',B:'Buah',R:'Bumbu segar',P:'Bumbu kering & sembako'};
+let ING={},RCP=[],NASI=null,DB=null,DBERR='';
+function loadDB(d){
+ const hp={};(d.harga||[]).forEach(h=>{hp[h.bahan_id]=h});
+ ING={};(d.bahan||[]).forEach(b=>{if(String(b.aktif)==='0')return;const h=hp[b.bahan_id||b.id]||{};
+  ING[b.id]={id:b.id,n:b.nama,c:b.kategori,p:+h.harga_per_kg||0,st:+b.satuan_beli||100,k:+b.kkal_100g||0,t:b.tag||'',src:h.sumber||'',tgl:String(h.tanggal||'').slice(0,10),met:h.metode||''}});
+ const lines={},steps={};
+ (d.resep_bahan||[]).forEach(l=>{if(!ING[l.bahan_id])return;(lines[l.resep_id]=lines[l.resep_id]||[]).push({u:+l.urut,k:l.kelompok,id:l.bahan_id,g:+l.gram_per_porsi,note:l.catatan||''})});
+ (d.resep_langkah||[]).forEach(l=>{(steps[l.resep_id]=steps[l.resep_id]||[]).push({u:+l.urut,t:l.langkah,m:+l.menit||0,api:l.api||''})});
+ const mk=m=>{const L=(lines[m.id]||[]).sort((a,b)=>a.u-b.u),ing={};L.forEach(l=>ing[l.id]=(ing[l.id]||0)+l.g);
+  return{id:m.id,n:m.nama,kind:m.jenis,cu:String(m.masakan||'').split('|'),me:m.waktu_makan||'',eq:m.alat||'',min:+m.menit||0,rice:String(m.pakai_nasi)==='1'||m.pakai_nasi===true,note:m.catatan||'',ing,lines:L,steps:(steps[m.id]||[]).sort((a,b)=>a.u-b.u)}};
+ const act=(d.menu||[]).filter(m=>String(m.aktif)!=='0');
+ RCP=act.filter(m=>m.jenis!=='N').map(mk).filter(r=>Object.keys(r.ing).length);
+ const nm=act.find(m=>m.id==='nasi');NASI=nm?mk(nm):null;
+ DB=d}
+async function fetchDB(){
+ if(window.MS_SEED){loadDB(window.MS_SEED);return}
+ let cached=null;try{cached=JSON.parse(localStorage.getItem('menuSeminggu.db')||'null')}catch(e){}
+ if(cached){loadDB(cached);render()}
+ const urls=[API_URL?API_URL+'?action=db':null,'data/seed.json'].filter(Boolean);
+ for(const u of urls){try{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)continue;const d=await r.json();if(!d||!d.bahan)continue;loadDB(d);try{localStorage.setItem('menuSeminggu.db',JSON.stringify(d))}catch(e){}return}catch(e){}}
+ if(!cached)DBERR='Database tidak bisa dimuat. Periksa koneksi lalu muat ulang halaman.'}
+
+const DAYS=['Sen','Sel','Rab','Kam','Jum','Sab','Min'],DAYF=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+const MEALS=['b','l','d','s'],MEALN={b:'Sarapan',l:'Makan siang',d:'Makan malam',s:'Camilan'},W={b:.25,l:.35,d:.30,s:.10};
+const EQ=[['r','Rice cooker'],['o','Oven'],['a','Air fryer'],['s','Kukusan / dandang'],['m','Microwave'],['b','Blender']];
+const DIETS=[['halal','Halal','P'],['veg','Vegetarian','MFS'],['vegan','Vegan','MFSED'],['pesca','Pescatarian','M'],['nored','Tanpa daging merah','R'],['low','Rendah karbo','']];
+const ALG=[['E','Telur'],['D','Susu & keju'],['N','Kacang tanah'],['K','Kedelai'],['G','Gluten / gandum'],['F','Ikan'],['S','Udang & seafood']];
+const CU=[['indo','Rumahan Indonesia'],['padang','Padang / Minang'],['jawa','Jawa'],['sunda','Sunda'],['manado','Manado'],['chindo','Chinese-Indo'],['western','Western'],['asia','Jepang & Korea'],['sehat','Sehat / ringan']];
+const STAPLE=['garam','gula','minyak','kecap','bkering','bm','bp'];
+const PG={dada:'ayam',ati:'ayam',sosis:'ayam',sapig:'sapi'};
+const STEPS=['Penghuni','Jadwal','Alat','Diet & alergi','Selera','Kalori','Tidak suka','Stok dapur','Budget'];
+const KEY='menuSeminggu.v2';
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
+const fmtQ=(id,g)=>{const i=ING[id],L=i.t.includes('L'),u=L?['ml','L']:['g','kg'];let s=g>=1000?(g/1000).toLocaleString('id-ID',{maximumFractionDigits:2})+' '+u[1]:Math.round(g)+' '+u[0];if(id==='telur')s+=' (±'+Math.max(1,Math.round(g/60))+' butir)';return s};
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+const DEF=()=>({ad:2,ki:1,meals:[1,1,1,0],days:[1,1,1,1,1,1,1],grid:DAYS.map(()=>[1,1,1,0]),eq:['r'],diet:[],alg:[],cu:[],kcal:0,dis:[],pan:[],bud:1000000});
+let st=DEF(),seed=Date.now()%1e6,view='home',step=0,R=null,err='';
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.st){st=Object.assign(DEF(),j.st);if(j.seed)seed=j.seed}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,seed}))}catch(e){}};
+
+/* ===== MESIN PERENCANA ===== */
+function rules(){
+ const ban=new Set();st.diet.forEach(d=>{const x=DIETS.find(y=>y[0]===d);if(x)[...x[2]].forEach(c=>ban.add(c))});st.alg.forEach(a=>ban.add(a));
+ const disT=st.dis.filter(x=>x.t).map(x=>x.t.toLowerCase());
+ const disId=new Set(st.dis.filter(x=>x.id).map(x=>x.id));
+ Object.values(ING).forEach(i=>{if(disT.some(t=>i.n.toLowerCase().includes(t)))disId.add(i.id)});
+ const pan=new Set(st.pan.filter(x=>x.id).map(x=>x.id));const panT=st.pan.filter(x=>x.t).map(x=>x.t.toLowerCase());
+ Object.values(ING).forEach(i=>{if(panT.some(t=>i.n.toLowerCase().includes(t)))pan.add(i.id)});
+ const eq=new Set(['k',...st.eq]),low=st.diet.includes('low');
+ const ok=r=>{
+  if(r.eq&&!r.eq.split(',').every(g=>g.split('|').some(e=>eq.has(e))))return false;
+  if(disT.some(t=>r.n.toLowerCase().includes(t)))return false;
+  let carb=0;for(const id in r.ing){const i=ING[id];if(disId.has(id))return false;for(const c of i.t)if(ban.has(c))return false;if(i.c==='K')carb+=r.ing[id]}
+  return!(low&&carb>45)};
+ return{ok,low,pan}}
+
+function pools(c,notes){
+ const cu=new Set(st.cu),has=r=>!cu.size||r.cu.some(x=>cu.has(x)),A=RCP.filter(c.ok),P={};
+ const mk=(m,strict)=>{const o=[];
+  A.forEach(r=>{if(r.kind==='U'&&r.me.includes(m)&&(!strict||has(r)))o.push({key:r.id,parts:[r],rice:r.rice&&!c.low})});
+  if(m==='l'||m==='d'){const L=A.filter(r=>r.kind==='L'&&(!strict||has(r))),V=A.filter(r=>r.kind==='V');
+   L.forEach(l=>{if(!V.length)o.push({key:l.id,parts:[l],rice:l.rice&&!c.low});V.forEach(v=>o.push({key:l.id+'+'+v.id,parts:[l,v],rice:l.rice&&!c.low}))})}
+  return o};
+ MEALS.forEach(m=>{let o=mk(m,true);if(cu.size&&o.length<4){o=mk(m,false);if(o.length)notes.push(`Pilihan ${MEALN[m].toLowerCase()} dengan gaya masakan yang dipilih terlalu sedikit, jadi gaya lain ikut dipakai.`)}P[m]=o});
+ return P}
+
+const oIng=(o,rg)=>{const m={};o.parts.forEach(r=>{for(const id in r.ing)m[id]=(m[id]||0)+r.ing[id]});if(o.rice&&rg){if(NASI){const f=rg/(NASI.ing.beras||70);for(const id in NASI.ing)m[id]=(m[id]||0)+NASI.ing[id]*f}else m.beras=(m.beras||0)+rg}return m};
+const kcalOf=m=>{let k=0;for(const id in m)k+=m[id]*ING[id].k/100;return k};
+const prot=o=>{let b=null,g=0;o.parts.forEach(r=>{for(const id in r.ing){const i=ING[id];if('DINT'.includes(i.c)&&id!=='kacang'&&r.ing[id]>g){g=r.ing[id];b=PG[id]||id}}});return b};
+
+function build(){
+ const notes=[],c=rules(),pool=pools(c,notes),P=st.ad+0.6*st.ki,rnd=mulberry(seed);
+ const slots=[];st.grid.forEach((row,di)=>MEALS.forEach((m,mi)=>{if(row[mi])slots.push({di,m})}));
+ const SW=slots.reduce((a,s)=>a+W[s.m],0);
+ slots.forEach(s=>{const dayW=slots.filter(x=>x.di===s.di).reduce((a,x)=>a+W[x.m],0);s.share=st.kcal?st.kcal*W[s.m]/dayW:0;s.tpp=st.bud*W[s.m]/SW/P});
+ const S={c,pool,P,rnd,slots,need:{},used:{},notes};
+ slots.forEach(sl=>{const o=best(S,sl);if(o)put(S,sl,o);else sl.o=null});
+ fixBudget(S);
+ if(slots.some(s=>!s.o))notes.push('Beberapa waktu makan tidak punya menu yang cocok. Coba kurangi batasan diet, bahan yang tidak disukai, atau tambah alat masak.');
+ return S}
+
+const bc=(S,id,g)=>{if(g<=1e-6||S.c.pan.has(id))return 0;const i=ING[id];return Math.ceil(g/i.st-1e-9)*i.st*i.p/1000};
+const total=S=>{let t=0;for(const id in S.need)t+=bc(S,id,S.need[id]);return t};
+const marg=(S,ing)=>{let t=0;for(const id in ing){const n=S.need[id]||0;t+=bc(S,id,n+ing[id]*S.P)-bc(S,id,n)}return t};
+const riceFor=(o,sl)=>{if(!o.rice)return 0;if(!st.kcal)return 70;const k=kcalOf(oIng(o,0));return Math.min(110,Math.max(40,Math.round((sl.share-k)/3.57/5)*5))};
+const lim=r=>r.kind==='V'?3:2;
+function put(S,sl,o){sl.o=o;sl.rg=riceFor(o,sl);sl.ing=oIng(o,sl.rg);for(const id in sl.ing)S.need[id]=(S.need[id]||0)+sl.ing[id]*S.P;o.parts.forEach(r=>S.used[r.id]=(S.used[r.id]||0)+1)}
+function take(S,sl){if(!sl.o)return;for(const id in sl.ing)S.need[id]-=sl.ing[id]*S.P;sl.o.parts.forEach(r=>S.used[r.id]--)}
+function scoreAll(S,sl){
+ const near=new Set(),dp=new Set();
+ S.slots.forEach(x=>{if(x===sl||!x.o)return;if(Math.abs(x.di-sl.di)<=1)x.o.parts.forEach(r=>near.add(r.id));if(x.di===sl.di){const p=prot(x.o);if(p)dp.add(p)}});
+ const cp=new Set(st.cu);
+ return S.pool[sl.m].map(o=>{
+  const rg=riceFor(o,sl),ing=oIng(o,rg),pp=marg(S,ing)/S.P;let s=-1.6*pp/Math.max(sl.tpp,500);
+  let ph=0;for(const id in ing)if(S.c.pan.has(id)&&!STAPLE.includes(id))ph++;s+=0.6*Math.min(ph,3);
+  o.parts.forEach(r=>{const u=S.used[r.id]||0;s-=u*2.2;if(u>=lim(r))s-=6;if(near.has(r.id))s-=2.5});
+  const p=prot(o);if(p&&dp.has(p))s-=1.2;
+  if(o.parts.length===2&&o.parts[0].cu.some(c=>o.parts[1].cu.includes(c)))s+=0.6;
+  if(cp.size&&o.parts.some(r=>r.cu.some(c=>cp.has(c))))s+=0.8;
+  if(st.kcal&&sl.share){s-=1.5*Math.abs(kcalOf(ing)-sl.share)/sl.share}
+  return{o,s:s+S.rnd()*0.9}})}
+function best(S,sl){let b=null;scoreAll(S,sl).forEach(x=>{if(!b||x.s>b.s)b=x});return b&&b.o}
+function fixBudget(S){
+ for(let g=0;g<90;g++){
+  const cur=total(S);if(cur<=st.bud)break;let bst=null;
+  S.slots.forEach((sl,i)=>{if(!sl.o)return;const keep=sl.o;take(S,sl);const base=total(S);
+   S.pool[sl.m].forEach(o=>{if(o.key===keep.key||o.parts.some(r=>(S.used[r.id]||0)>=lim(r)))return;const sav=cur-(base+marg(S,oIng(o,riceFor(o,sl))));if(!bst||sav>bst.sav)bst={i,o,sav}});
+   put(S,sl,keep)});
+  if(!bst||bst.sav<=0.5)break;const sl=S.slots[bst.i];take(S,sl);put(S,sl,bst.o)}
+ if(total(S)>st.bud)S.notes.push(`Dengan batasan yang dipilih, menu termurah yang bisa disusun masih ${rp(total(S))}, di atas budget ${rp(st.bud)}. Coba tambah budget, kurangi waktu makan, atau isi stok dapur.`)}
+function swap(i){const sl=R.slots[i],cur=sl.o;take(R,sl);
+ const c=scoreAll(R,sl).filter(x=>!cur||x.o.key!==cur.key).sort((a,b)=>b.s-a.s).slice(0,6);
+ sl.k=((sl.k||0)+1)%Math.max(1,c.length);put(R,sl,c.length?c[sl.k].o:cur);render()}
+
+
+const $=s=>document.querySelector(s);
+
+
+/* ===== IKON & ILUSTRASI ===== */
+const TOK={beras:['pack','#efe6cf'],mie:['pack','#f2c94c'],bihun:['pack','#efe7d3'],pasta:['pack','#f0b94e'],roti:['block','#d9a35f'],kentang:['round','#c9a26b'],ubi:['long','#b0567a'],singkong:['long','#c49a6c'],jagung:['corn','#f2cc3d'],tepung:['pack','#f6f3ec'],tepbrs:['pack','#eceae2'],tproti:['pack','#e0a75e'],oat:['pack','#d8c49a'],
+ayam:['drum','#e9a97d'],dada:['steak','#f2bba3'],ati:['steak','#8a3b2e'],sapi:['steak','#c0413a'],sapig:['steak','#b5483f'],babi:['steak','#e7958e'],sosis:['long','#c8644a'],
+lele:['fish','#6e7b6a'],nila:['fish','#8a9aa3'],kembung:['fish','#6f8fa8'],tongkol:['fish','#5b6f8a'],teri:['fish','#c9c4b5'],udang:['shrimp','#f08a5d'],cumi:['fish','#e8cfc2'],
+telur:['egg','#f3d9b1'],susu:['bottle','#f4f4ef'],keju:['block','#f6c945'],mentega:['block','#f7dc6f'],tahu:['block','#f6f1e3'],tempe:['block','#d8bd7a'],kacang:['dots','#c89c62'],kcijo:['dots','#7fae4e'],
+bayam:['leaf','#3f8f3a'],kangkung:['leaf','#4f9a3a'],sawi:['leaf','#5fa64a'],pakcoy:['leaf','#7cbf5a'],kol:['round','#b7d98b'],wortel:['long','#f08a2c'],buncis:['long','#5aa543'],kcpj:['long','#4c8f3a'],labu:['round','#b9d68a'],terong:['long','#6b3d7d'],tauge:['dots','#f1eccd'],brokoli:['round','#3f8f3a'],jamur:['round','#d9cdb8'],tomat:['round','#e5483a'],timun:['long','#5d9b48'],selada:['leaf','#9fd06a'],dsingkong:['leaf','#2f7a3a'],nangka:['round','#c8c06a'],
+pisang:['banana','#f4cf3a'],pepaya:['round','#f39a4a'],bm:['round','#b4495e'],bp:['round','#efe8dc'],bombay:['round','#d9a76a'],cmk:['long','#d63a2c'],cmb:['long','#e2452f'],crw:['long','#e0302a'],dbawang:['long','#6bb24a'],seledri:['leaf','#5fae45'],jahe:['round','#d8b27a'],lengkuas:['round','#e8c9a9'],kunyit:['long','#e8a23a'],serai:['long','#b6cf7a'],rempah:['leaf','#4f7f3a'],jnipis:['round','#8cc152'],
+kelapa:['round','#f3efe6'],kemiri:['dots','#efe4cf'],bkering:['dots','#9a6a3d'],asam:['block','#6b3a24'],terasi:['block','#7a4a3a'],santan:['pack','#f6f4ee'],kecap:['bottle','#3b2a22'],stiram:['bottle','#4a3326'],stomat:['bottle','#d8402e'],gula:['pack','#f7f7f2'],gmerah:['block','#8b5a2b'],garam:['pack','#eef1f4'],minyak:['bottle','#f2c94c'],kaldu:['pack','#f2b43a'],dpisang:['leaf','#5f9e3f']};
+const tok=id=>{const t=TOK[id]||['round','#ccc'];return`<svg style="color:${t[1]}" aria-hidden="true"><use href="#s-${t[0]}"/></svg>`};
+const IC={
+ back:'<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+ db:'<path d="M5 6h14M5 12h14M5 18h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+ swap:'<path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+ cart:'<path d="M3 4h2.5l2.2 11h10.6l2-8H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/>',
+ search:'<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ person:'<circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ kid:'<circle cx="12" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 20c.8-3.4 2.6-5 5-5s4.2 1.6 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ star:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+ warn:'<path d="M12 4l9 16H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ clock:'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v4.5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ close:'<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+ copy:'<rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 5H7a3 3 0 0 0-3 3v9" fill="none" stroke="currentColor" stroke-width="2"/>',
+ shuffle:'<path d="M3 7h4c5 0 5 10 10 10h4M3 17h4c2 0 3-1.6 4-3.5M13 9.5C14 8 15 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+ none:'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 1-3 4-3 7h3v11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+ halal:'<path d="M15 4a8 8 0 1 0 5 13A7 7 0 0 1 15 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+ veg:'<path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l8-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+ vegan:'<path d="M12 21v-9M12 12C12 7 9 5 4 5c0 5 3 7 8 7zM12 14c0-4 3-6 8-6 0 4-3 6-8 6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+ pesca:'<path d="M3 12c4-5 11-6 15-1l3-3v8l-3-3c-4 5-11 4-15-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8" cy="11" r="1" fill="currentColor"/>',
+ nored:'<path d="M5 9c2-4 10-5 14-2 3 2.5 2 8-2 10-4 2.5-11 3-13-1-1-2 0-4.5 1-7z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 20L20 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+ low:'<path d="M12 21V8M12 8c-2-1-3-3-3-5 2 1 3 2.5 3 5zM12 8c2-1 3-3 3-5-2 1-3 2.5-3 5zM12 13c-2-1-3-3-3-5 2 1 3 2.5 3 5zM12 13c2-1 3-3 3-5-2 1-3 2.5-3 5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'};
+const ic=(k,c='')=>`<svg viewBox="0 0 24 24" class="${c}" aria-hidden="true">${IC[k]}</svg>`;
+const APP={
+ k:'<ellipse cx="50" cy="72" rx="40" ry="4" fill="#0000001a"/><rect x="8" y="44" width="84" height="24" rx="6" fill="#3b4038"/><ellipse cx="31" cy="44" rx="17" ry="5" fill="#25292a"/><ellipse cx="69" cy="44" rx="17" ry="5" fill="#25292a"/><path d="M25 42c1-6 4-8 6-13 2 5 5 7 6 13z" fill="#4da3ff"/><path d="M63 42c1-6 4-8 6-13 2 5 5 7 6 13z" fill="#4da3ff"/><circle cx="30" cy="57" r="4" fill="#cfd4c8"/><circle cx="70" cy="57" r="4" fill="#cfd4c8"/>',
+ r:'<ellipse cx="50" cy="72" rx="32" ry="4" fill="#0000001a"/><path d="M22 38h56v26a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6z" fill="#f8f8f3" stroke="#d4d9cd" stroke-width="1.5"/><path d="M20 38c0-13 14-19 30-19s30 6 30 19z" fill="#e7ebe1" stroke="#d4d9cd" stroke-width="1.5"/><rect x="40" y="48" width="20" height="10" rx="3" fill="#5a9c2e" opacity=".85"/><rect x="44" y="14" width="12" height="7" rx="3" fill="#c9cfc2"/><path d="M30 38h40" stroke="#d4d9cd" stroke-width="1.5"/>',
+ o:'<ellipse cx="50" cy="74" rx="40" ry="4" fill="#0000001a"/><rect x="10" y="20" width="80" height="50" rx="7" fill="#4a4f47"/><rect x="17" y="27" width="52" height="36" rx="4" fill="#1e211c"/><rect x="21" y="31" width="44" height="28" rx="3" fill="#f39a4a" opacity=".45"/><rect x="21" y="49" width="44" height="2" fill="#f7c27a" opacity=".7"/><circle cx="79" cy="34" r="4.5" fill="#cfd4c8"/><circle cx="79" cy="48" r="4.5" fill="#cfd4c8"/><rect x="73" y="56" width="12" height="3" rx="1.5" fill="#888"/>',
+ a:'<ellipse cx="50" cy="75" rx="28" ry="4" fill="#0000001a"/><path d="M32 10h36a9 9 0 0 1 9 9v47a6 6 0 0 1-6 6H29a6 6 0 0 1-6-6V19a9 9 0 0 1 9-9z" fill="#2c2f2b"/><rect x="35" y="16" width="30" height="14" rx="4" fill="#121411"/><rect x="40" y="21" width="12" height="4" rx="1" fill="#ff7a45"/><circle cx="58" cy="23" r="2.4" fill="#7fd36a"/><path d="M27 40h46v26H27z" fill="#3a3e38"/><rect x="39" y="47" width="22" height="6" rx="3" fill="#191b18"/>',
+ s:'<ellipse cx="50" cy="74" rx="34" ry="4" fill="#0000001a"/><path d="M40 8c-3-3 3-5 0-8M50 6c-3-3 3-5 0-8M60 8c-3-3 3-5 0-8" stroke="#c9d0d3" stroke-width="2" fill="none" transform="translate(0 6)"/><rect x="20" y="46" width="60" height="24" rx="3" fill="#cfd5d8"/><rect x="22" y="30" width="56" height="17" fill="#e2e6e8"/><path d="M22 30c0-8 12-12 28-12s28 4 28 12z" fill="#c4cbcf"/><rect x="45" y="13" width="10" height="6" rx="2" fill="#8d9599"/><path d="M13 52h7M80 52h7" stroke="#8d9599" stroke-width="5" stroke-linecap="round"/><path d="M22 46h56" stroke="#b6bdc1" stroke-width="2"/>',
+ m:'<ellipse cx="50" cy="73" rx="42" ry="4" fill="#0000001a"/><rect x="8" y="22" width="84" height="48" rx="6" fill="#eceee9" stroke="#cfd4c8" stroke-width="1.5"/><rect x="14" y="28" width="56" height="36" rx="3" fill="#2c302b"/><rect x="18" y="32" width="48" height="28" rx="2" fill="#3d433b"/><ellipse cx="42" cy="54" rx="14" ry="3" fill="#5a6156"/><rect x="74" y="30" width="13" height="7" rx="1.5" fill="#2c302b"/><g fill="#b9beb3"><circle cx="77" cy="44" r="1.8"/><circle cx="84" cy="44" r="1.8"/><circle cx="77" cy="50" r="1.8"/><circle cx="84" cy="50" r="1.8"/><circle cx="77" cy="56" r="1.8"/><circle cx="84" cy="56" r="1.8"/></g>',
+ b:'<ellipse cx="50" cy="75" rx="22" ry="3.5" fill="#0000001a"/><path d="M36 12h28l-4 40H40z" fill="#d6ecf6" opacity=".9" stroke="#9fc3d6" stroke-width="1.5"/><path d="M39 34c6 3 13 3 22 0l-1.6 18H40.6z" fill="#f4cf3a" opacity=".8"/><rect x="34" y="7" width="32" height="7" rx="2.5" fill="#3d433b"/><path d="M38 52h24l5 20H33z" fill="#3d433b"/><circle cx="50" cy="63" r="3.5" fill="#9dbf8a"/>'};
+const appArt=k=>`<svg viewBox="0 0 100 80" aria-hidden="true">${APP[k]}</svg>`;
+const SKIP=new Set(['beras','minyak','garam','gula','bkering','rempah','kaldu','bp','bm','kecap','terasi','stiram','kunyit','jahe','lengkuas','serai','kemiri','jnipis','asam','gmerah']);
+const BLOB='M0,-11C7,-11 11,-5 10,1C9,8 4,11 -2,10C-8,9 -11,4 -10,-2C-9,-8 -6,-11 0,-11Z';
+function dishArt(parts,rice){
+ const m={};parts.forEach(r=>{for(const id in r.ing)if(!SKIP.has(id))m[id]=(m[id]||0)+r.ing[id]});
+ const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).map(x=>TOK[x[0]]?TOK[x[0]][1]:'#ccc');while(top.length<4)top.push(top[top.length-1]||'#9dbf8a');
+ const sauce=parts.some(r=>r.ing.santan)?'#f3e3c0':parts.some(r=>r.ing.cmk||r.ing.cmb)?'#e9785a':parts.some(r=>r.ing.kecap)?'#7a4b2e':null;
+ return`<svg class="art" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="33" r="30" fill="#0000000d"/><circle cx="32" cy="31" r="29" fill="#fff" stroke="#e3e9dc"/><circle cx="32" cy="31" r="22" fill="#f7f9f3"/>
+ ${sauce?`<ellipse cx="34" cy="33" rx="17" ry="14" fill="${sauce}" opacity=".55"/>`:''}
+ ${rice?`<g transform="translate(21 36)"><ellipse rx="11" ry="8.5" fill="#fbfbf6" stroke="#e7e3d6"/><path d="M-6-2h3M-1-4h3M3 0h3M-3 3h3" stroke="#e7e3d6" stroke-width="1.2"/></g>`:''}
+ <g transform="translate(${rice?39:32} ${rice?28:31}) scale(${rice?1.05:1.35})"><path d="${BLOB}" fill="${top[0]}"/><ellipse cx="-3" cy="-4" rx="4" ry="2.4" fill="#fff" opacity=".35"/></g>
+ <g transform="translate(${rice?25:20} ${rice?21:22}) scale(.62) rotate(40)"><path d="${BLOB}" fill="${top[1]}"/></g>
+ <circle cx="${rice?44:42}" cy="${rice?44:44}" r="4" fill="${top[2]}"/><circle cx="${rice?49:46}" cy="${rice?39:38}" r="2.6" fill="${top[3]}"/><circle cx="16" cy="${rice?28:36}" r="2" fill="${top[2]}"/></svg>`}
+
+/* ===== UI ===== */
+const DIET_UI=[['', 'Tanpa batasan','Semua boleh','none'],['halal','Halal','Tanpa babi','halal'],['veg','Vegetarian','Tanpa daging & ikan','veg'],['vegan','Vegan','Hanya nabati','vegan'],['pesca','Pescatarian','Ikan ya, daging tidak','pesca'],['nored','Tanpa daging merah','Tanpa sapi & babi','nored'],['low','Rendah karbo','Tanpa nasi, sedikit tepung','low']];
+const ALG_UI=[['E','Telur','telur'],['D','Susu & keju','susu'],['N','Kacang tanah','kacang'],['K','Kedelai','tahu'],['G','Gluten','tepung'],['F','Ikan','kembung'],['S','Udang & seafood','udang']];
+const CU_UI={indo:['aygoreng','Ayam goreng, sop, pecel'],padang:['rendang','Rendang, gulai, balado'],jawa:['gudeg','Gudeg, bacem, lodeh'],sunda:['pepes','Pepes, sayur asem, karedok'],manado:['ayrica','Rica-rica, woku, tinutuan'],chindo:['capcay','Capcay, fuyunghai, cumi'],western:['bolognese','Pasta, schotel, sandwich'],asia:['oyakodon','Katsu, teriyaki, oyakodon'],sehat:['salad','Kukus, panggang, salad']};
+const MEAL_UI={b:['Sarapan','Cepat & boleh diulang','#f6d9a8'],l:['Makan siang','Lauk + sayur + nasi','#c6dd92'],d:['Makan malam','Menu utama keluarga','#f2ab72'],s:['Camilan','Opsional, sore hari','#f2bcb3']};
+const EQ_UI=[['k','Kompor'],['r','Rice cooker'],['o','Oven'],['a','Air fryer'],['s','Kukusan'],['m','Microwave'],['b','Blender']];
+const DISQ=[['Cabai / pedas',['cmk','cmb','crw']],['Jeroan',['ati']],['Terong',['terong']],['Tauge',['tauge']],['Santan',['santan']],['Daging sapi',['sapi','sapig']],['Ikan',['lele','nila','kembung','tongkol','teri']],['Udang & cumi',['udang','cumi']],['Kol',['kol']],['Bawang bombay',['bombay']],['Brokoli',['brokoli']],['Jamur',['jamur']],['Seledri',['seledri']],['Kangkung',['kangkung']],['Tahu',['tahu']],['Tempe',['tempe']],['Kelapa',['kelapa']],['Terasi',['terasi']],['Kacang',['kacang']],['Nangka',['nangka']]];
+const PF=[['','Semua'],['S B R','Segar'],['D I','Daging & ikan'],['T N','Telur, tahu & susu'],['K P','Sembako & bumbu']];
+const QS=['Penghuni','Jadwal','Alat','Diet','Selera','Kalori','Tidak suka','Stok dapur','Budget'];
+let pf='',pq='',dq='',dbq='',dbc='',sheet=null,stab='bahan',sv=0,ticks=new Set(),minC=null,minKey='',genT=[];
+try{ticks=new Set(JSON.parse(localStorage.getItem(KEY+'.ticks')||'[]'))}catch(e){}
+const saveTicks=()=>{try{localStorage.setItem(KEY+'.ticks',JSON.stringify([...ticks]))}catch(e){}};
+const P0=()=>st.ad+0.6*st.ki,fmtN=n=>n.toLocaleString('id-ID',{maximumFractionDigits:1});
+const syncGrid=()=>{st.grid=st.days.map(d=>st.meals.map(m=>d&&m?1:0))};
+const has=(arr,id)=>arr.some(x=>x.id===id);
+const pressed=b=>`aria-pressed="${!!b}"`;
+
+function top(){
+ const back=view==='wiz'?(step>0?`<button class="ib" data-act="prev" aria-label="Kembali">${ic('back')}</button>`:'<span></span>'):view==='db'?`<button class="ib" data-act="dbback" aria-label="Kembali">${ic('back')}</button>`:view==='gen'||view==='home'?'<span></span>':`<button class="ib" data-act="edit" aria-label="Ubah jawaban">${ic('edit')}</button>`;
+ const right=view==='db'||view==='gen'?'<span></span>':`<button class="ib" data-act="db" aria-label="Database bahan">${ic('db')}</button>`;
+ return`<header class="top">${back}<div class="logo"><img src="assets/logo-mark.png" alt=""><span>Santapan</span></div>${right}</header>${view==='wiz'?`<div class="prog" role="progressbar" aria-label="Langkah ${step+1} dari 9" aria-valuenow="${step+1}" aria-valuemin="1" aria-valuemax="9"><i style="width:${(step+1)/9*100}%"></i></div>`:''}`}
+
+const S_=[
+ ()=>`<h1 class="q">Siapa saja yang makan?</h1><p class="sub">Setiap menu otomatis disesuaikan dengan jumlah orang di rumah.</p>
+  <div class="list">${[['ad','Dewasa','Porsi penuh','person'],['ki','Anak','Sekitar 0,6 porsi','kid']].map(([k,l,s,i])=>`<div class="opt"><span class="av">${ic(i)}</span><span><b>${l}</b><small>${s}</small></span><span class="stp"><button data-act="inc" data-k="${k}" data-v="-1" aria-label="Kurangi ${l}">−</button><output>${st[k]}</output><button class="plus" data-act="inc" data-k="${k}" data-v="1" aria-label="Tambah ${l}">+</button></span></div>`).join('')}</div>
+  <div class="sumrow"><span>Porsi per masak</span><b>${fmtN(P0())}</b></div>`,
+ ()=>`<h1 class="q">Masak untuk makan apa saja?</h1><p class="sub">Pilih waktu makan yang perlu direncanakan tiap minggu.</p>
+  <div class="list">${MEALS.map((m,i)=>`<button class="opt" data-act="meal" data-i="${i}" ${pressed(st.meals[i])}><span class="sw" style="background:${MEAL_UI[m][2]}"></span><span><b>${MEAL_UI[m][0]}</b><small>${MEAL_UI[m][1]}</small></span><span class="tick">${ic('check')}</span></button>`).join('')}</div>
+  <h2 class="h3">Hari apa saja Anda masak?</h2><div class="days">${DAYS.map((d,i)=>`<button class="dp" data-act="day" data-i="${i}" ${pressed(st.days[i])} aria-label="${DAYF[i]}">${d}<span class="tick">${ic('check')}</span></button>`).join('')}</div>
+  <p class="cap">Merencanakan ${st.days.filter(x=>x).length} hari minggu ini</p>`,
+ ()=>`<h1 class="q">Apa saja yang ada di dapur?</h1><p class="sub">Ketuk alat yang Anda punya. Kami hanya menyarankan resep yang bisa dimasak.</p>
+  <div class="kit">${EQ_UI.map(([k,l])=>k==='k'?`<button class="ap" aria-pressed="true" disabled>${appArt(k)}<span>${l}</span></button>`:`<button class="ap" data-act="tog" data-k="eq" data-v="${k}" ${pressed(st.eq.includes(k))}>${appArt(k)}<span>${l}</span></button>`).join('')}</div>
+  <p class="cap">Kompor selalu dianggap ada. Tanpa oven, menu panggang tidak disarankan.</p>`,
+ ()=>`<h1 class="q">Bagaimana pola makan Anda?</h1><p class="sub">Boleh pilih lebih dari satu.</p>
+  <div class="g2">${DIET_UI.map(([v,l,s,i])=>`<button class="tile" data-act="diet" data-v="${v}" ${pressed(v?st.diet.includes(v):!st.diet.length)}>${ic(i,'li')}<b>${l}</b><small>${s}</small></button>`).join('')}</div>
+  <h2 class="h3">Ada alergi?</h2><div class="chips">${ALG_UI.map(([v,l,t])=>`<button class="chip" data-act="tog" data-k="alg" data-v="${v}" ${pressed(st.alg.includes(v))}>${tok(t)}${l}</button>`).join('')}</div>`,
+ ()=>`<h1 class="q">Suka masakan gaya apa?</h1><p class="sub">Pilih yang paling sering dimasak di rumah. Kosongkan untuk semua gaya.</p>
+  <div class="g2">${CU.map(([v,l])=>{const r=RCP.find(x=>x.id===CU_UI[v][0]);return`<button class="tile" data-act="tog" data-k="cu" data-v="${v}" ${pressed(st.cu.includes(v))}>${dishArt([r],r.rice)}<b>${l}</b><small>${CU_UI[v][1]}</small></button>`}).join('')}</div>`,
+ ()=>`<h1 class="q">Ada target kalori?</h1><p class="sub">Porsi nasi akan disesuaikan agar mendekati target.</p>
+  <div class="list"><button class="opt" data-act="kc" data-v="0" ${pressed(!st.kcal)}><span class="av">${ic('none')}</span><span><b>Tidak, buat simpel saja</b><small>Menu seimbang dan mengenyangkan, tanpa hitung angka</small></span><span class="tick radio">${ic('check')}</span></button>
+  <button class="opt" data-act="kc" data-v="2000" ${pressed(st.kcal)}><span class="av">${ic('star')}</span><span><b>Ya, saya punya target</b><small>Kalori per orang dewasa per hari</small></span><span class="tick radio">${ic('check')}</span></button></div>
+  ${st.kcal?`<div style="margin-top:20px"><label for="kcin" class="cap" style="display:block">kkal per dewasa per hari</label><input id="kcin" class="money" inputmode="numeric" value="${st.kcal.toLocaleString('id-ID')}"><div class="chips" style="justify-content:center;margin-top:10px">${[1500,1800,2000,2200,2500].map(v=>`<button class="chip np" data-act="kc" data-v="${v}" ${pressed(st.kcal===v)}>${v.toLocaleString('id-ID')}</button>`).join('')}</div></div>`:''}`,
+ ()=>{const res=dq?Object.values(ING).filter(i=>i.n.toLowerCase().includes(dq.toLowerCase())).slice(0,12):[];const free=st.dis.filter(x=>x.t);
+  return`<h1 class="q">Ada yang tidak disukai?</h1><p class="sub">Menu yang memakai bahan ini tidak akan muncul.</p>
+  <div class="search">${ic('search')}<input id="dq" placeholder="Cari bahan atau masakan…" value="${esc(dq)}" autocomplete="off"></div>
+  ${dq?`<div class="chips" style="margin-bottom:16px">${res.map(i=>`<button class="chip" data-act="dis1" data-v="${i.id}" ${pressed(has(st.dis,i.id))}>${tok(i.id)}${esc(i.n)}</button>`).join('')}<button class="chip np" data-act="disT">+ Tambah “${esc(dq)}”</button></div>`:''}
+  <div class="chips">${DISQ.map(([l,ids],i)=>`<button class="chip" data-act="disq" data-i="${i}" ${pressed(ids.every(id=>has(st.dis,id)))}>${tok(ids[0])}${l}</button>`).join('')}
+  ${st.dis.filter(x=>x.id&&!DISQ.some(q=>q[1].includes(x.id))).map(x=>`<button class="chip" data-act="dis1" data-v="${x.id}" aria-pressed="true">${tok(x.id)}${esc(ING[x.id].n)}</button>`).join('')}
+  ${free.map(x=>`<button class="chip np" data-act="disRm" data-v="${esc(x.t)}" aria-pressed="true">${esc(x.t)} ×</button>`).join('')}</div>`},
+ ()=>{const cats=pf?pf.split(' '):null,list=Object.values(ING).filter(i=>(!cats||cats.includes(i.c))&&(!pq||i.n.toLowerCase().includes(pq.toLowerCase())));
+  return`<h1 class="q">Apa yang sudah ada di rumah?</h1><p class="sub">Tidak masuk daftar belanja, dan menu yang memakainya diutamakan.</p>
+  <div class="search">${ic('search')}<input id="pq" placeholder="Cari bahan…" value="${esc(pq)}" autocomplete="off"></div>
+  <div class="pills">${PF.map(([v,l])=>`<button data-act="pf" data-v="${v}" ${pressed(pf===v)}>${l}</button>`).join('')}<button data-act="staples" aria-pressed="false">+ Bumbu dasar</button></div>
+  <div class="pg">${list.map(i=>`<button class="pt" data-act="pan" data-v="${i.id}" ${pressed(has(st.pan,i.id))}>${tok(i.id)}<small>${esc(i.n)}</small></button>`).join('')||'<p class="cap">Tidak ada bahan yang cocok.</p>'}</div>`},
+ ()=>{const n=st.days.filter(x=>x).length*st.meals.filter(x=>x).length,ok=minC!=null,room=ok?st.bud-minC:0;
+  return`<h1 class="q">Budget belanja seminggu</h1><p class="sub">${st.ad} dewasa${st.ki?` · ${st.ki} anak`:''} · ${st.meals.filter(x=>x).length} waktu makan/hari · ${st.days.filter(x=>x).length} hari</p>
+  <label for="bud" class="cap" style="display:block">ketuk angka untuk mengetik</label><input id="bud" class="money" inputmode="numeric" value="Rp${st.bud.toLocaleString('id-ID')}">
+  <input type="range" id="budr" min="200000" max="3000000" step="25000" value="${Math.min(3000000,Math.max(200000,st.bud))}" aria-label="Budget mingguan"><div class="rl"><span>Rp200rb</span><span>Rp3jt</span></div>
+  <div id="roomBox">${ok?roomHTML():`<div class="room"><span class="cap">Menghitung menu termurah…</span></div>`}</div>
+  <div class="stats"><div><b id="minv">${ok?rp(minC):'…'}</b><small>menu termurah minggu ini</small></div><div><b>${fmtN(Math.round(n*P0()))}</b><small>porsi per minggu</small></div></div>`}
+];
+function roomHTML(){const room=st.bud-minC;return room>=0?`<div class="room">${ic('star')}<span><b>Masih ada ${rp(room)} ruang</b><small>Budget Anda di atas kebutuhan menu termurah (±${rp(minC)}), jadi ada ruang untuk lauk yang lebih bervariasi.</small></span></div>`:`<div class="room bad">${ic('warn')}<span><b>Kurang ${rp(-room)}</b><small>Menu termurah untuk pilihan Anda sekitar ${rp(minC)}. Tambah budget, kurangi waktu makan, atau isi stok dapur.</small></span></div>`}
+function calcMin(){syncGrid();const key=JSON.stringify(Object.assign({},st,{bud:0}));if(key===minKey&&minC!=null)return;minKey=key;minC=null;
+ setTimeout(()=>{const b=st.bud;st.bud=1;const S=build();minC=Math.round(total(S));st.bud=b;if(view==='wiz'&&step===8){const r=$('#roomBox');if(r)r.innerHTML=roomHTML();const m=$('#minv');if(m)m.textContent=rp(minC)}},30)}
+function home(){const feats=[['cart','Daftar belanja pasar','Dibulatkan ke satuan beli, lengkap perkiraan biaya'],['clock','Resep langkah demi langkah','Bumbu, waktu masak dan besar api di setiap menu'],['star','Harga terbaru tiap minggu','Dari Panel Harga Bapanas dan Info Pangan Jakarta']];
+ return`${top()}<main class="body home"><img src="assets/logo-full.png" class="hlogo" alt="Santapan meal planner"><h1 class="q" style="margin-top:6px">Makan enak, belanja hemat.</h1><p class="sub" style="max-width:460px;margin:8px auto 22px">Jawab 9 pertanyaan singkat, Santapan menyusun menu seminggu untuk keluarga Anda.</p>
+ <div class="feats">${feats.map(([i,t,d])=>`<div><span class="av">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span></div>`).join('')}</div></main><div class="cta"><button class="bp" data-act="start">Mulai susun menu</button></div>`}
+function wiz(){const n=step===7?st.pan.length:0;
+ return`${top()}<main class="body">${S_[step]()}${err?`<p class="err">${esc(err)}</p>`:''}</main><div class="cta">${step<8?`<button class="bp" data-act="next">${step===7?(n?`Lanjut · ${n} dipilih`:'Lewati'):'Lanjut'}</button>`:`<button class="bp" data-act="make">Susun menu minggu ini</button>`}</div>`}
+
+const GEN=['Membaca harga pasar minggu ini','Memilih resep yang cocok','Menghitung belanjaan','Mengecek budget','Merapikan menu'];
+function gen(k){const veg=['tomat','wortel','cmk','brokoli','pisang','jagung','terong','telur'];
+ return`${top()}<main class="body gen"><div class="orb"><div class="ring">${veg.map((v,i)=>{const a=i/veg.length*Math.PI*2;return`<span style="position:absolute;left:${50+44*Math.cos(a)}%;top:${50+44*Math.sin(a)}%">${tok(v)}</span>`}).join('')}</div><div class="mid"><img src="assets/logo-mark.png" alt=""></div></div>
+ <h2>${GEN[Math.min(k,4)]}…</h2><div class="chk">${GEN.map((g,i)=>`<div class="${i<k?'on':i===k?'run':''}"><i>${i<k?'✓':''}</i>${g}</div>`).join('')}</div></main>`}
+
+const optCost=sl=>Object.entries(sl.ing).reduce((s,[id,g])=>s+(R.c.pan.has(id)?0:g*ING[id].p/1000),0);
+function plan(){
+ const t=total(R),over=t>st.bud,items=Object.entries(R.need).filter(([id,g])=>g>.5&&!R.c.pan.has(id)).length;
+ const days=[...new Set(R.slots.map(s=>s.di))];let kk=0;R.slots.forEach(s=>{if(s.o)kk+=kcalOf(s.ing)});
+ const head=`<h1 class="q">Menu minggu ini siap!</h1>
+ <div class="hero2"><div class="cardb"><span class="lbl">Belanja dari budget ${rp(st.bud)}</span><div class="amt">${rp(t)}</div><div class="bar"><i class="${over?'over':''}" style="width:${Math.min(100,t/st.bud*100)}%"></i></div><span class="badge ${over?'over':''}">${over?`lebih ${rp(t-st.bud)}`:`hemat ${rp(st.bud-t)}`}</span></div>
+ <button class="cardb gl" data-act="tab" data-v="shop">${ic('cart')}<b>Daftar belanja</b><span class="lbl">${items} bahan · siap kirim WA</span></button></div>
+ <div class="facts"><span>${R.slots.filter(s=>s.o).length}× masak</span><span>${fmtN(R.P)} porsi/masak</span><span>±${Math.round(kk/Math.max(1,days.length)).toLocaleString('id-ID')} kkal/dewasa/hari</span></div>
+ ${[...new Set(R.notes)].map(n=>`<p class="note">${esc(n)}</p>`).join('')}
+ <div class="seg" role="group" aria-label="Tampilan"><button data-act="tab" data-v="plan" ${pressed(view==='plan')}>Menu</button><button data-act="tab" data-v="shop" ${pressed(view==='shop')}>Belanja</button></div>`;
+ if(view==='shop')return`${top()}<main class="body"><h1 class="q">Daftar belanja</h1><div class="seg" role="group" aria-label="Tampilan"><button data-act="tab" data-v="plan" aria-pressed="false">Menu</button><button data-act="tab" data-v="shop" aria-pressed="true">Belanja</button></div>${shop()}</main><div class="cta"><button class="bp" data-act="copy">${ic('copy','').replace('<svg','<svg style="width:20px;height:20px;vertical-align:-4px;margin-right:6px"')}Salin untuk WhatsApp</button></div>`;
+ const rows=DAYS.map((d,di)=>{const x=R.slots.map((s,i)=>[s,i]).filter(([s])=>s.di===di);if(!x.length)return'';
+  const dc=x.reduce((a,[s])=>a+(s.o?optCost(s)*R.P:0),0);
+  return`<h2 class="dayh">${DAYF[di]}<small>${rp(dc)}</small></h2>`+x.map(([s,i])=>{const ml=MEAL_UI[s.m][0];
+   if(!s.o)return`<div class="mr"><span class="mt">${ml} · tidak ada menu yang cocok</span></div>`;
+   const [a,b]=s.o.parts;return`<div class="mr"><button class="op" data-act="open" data-i="${i}">${dishArt(s.o.parts,s.o.rice)}<span style="min-width:0"><span class="ml">${ml}</span><span class="nm" style="display:block">${esc(a.n)}${b?` <small>+ ${esc(b.n)}</small>`:''}</span><span class="mt" style="display:block">${Math.max(...s.o.parts.map(r=>r.min))} mnt · ${Math.round(kcalOf(s.ing))} kkal · ${rp(optCost(s))}/porsi</span></span></button>
+   <button class="swb" data-act="swap" data-i="${i}" aria-label="Ganti ${ml} ${DAYF[di]}">${ic('swap')}Ganti</button></div>`}).join('')}).join('');
+ return`${top()}<main class="body">${head}${rows}</main><div class="cta"><button class="bs" data-act="reroll" aria-label="Acak ulang menu">${ic('shuffle','').replace('<svg','<svg style="width:22px;height:22px;vertical-align:-5px"')}</button><button class="bp" data-act="tab" data-v="shop">Lihat daftar belanja</button></div>`}
+
+function shop(){
+ const rows={};let txt='*Belanja minggu ini*\n',n=0,d=0;
+ Object.entries(R.need).filter(([id,g])=>g>.5&&!R.c.pan.has(id)).forEach(([id,g])=>{const i=ING[id],buy=Math.ceil(g/i.st-1e-9)*i.st;(rows[i.c]=rows[i.c]||[]).push({i,g,buy,cost:buy*i.p/1000});n++;if(ticks.has(id))d++});
+ const body=Object.keys(CAT).filter(c=>rows[c]).map(c=>{rows[c].sort((a,b)=>b.cost-a.cost);txt+=`\n_${CAT[c]}_\n`;
+  return`<h3 class="cat">${CAT[c]}</h3>`+rows[c].map(r=>{txt+=`- ${r.i.n}: ${fmtQ(r.i.id,r.buy)}\n`;
+   return`<button class="sr" data-act="tick" data-v="${r.i.id}" ${pressed(ticks.has(r.i.id))}><span class="ck">✓</span>${tok(r.i.id)}<span class="nm">${esc(r.i.n)}<small>dipakai ±${fmtQ(r.i.id,Math.ceil(r.g/5)*5)}</small></span><span class="q2">${fmtQ(r.i.id,r.buy)}<small>${rp(r.cost)}</small></span></button>`}).join('')}).join('');
+ txt+=`\nTotal ±${rp(total(R))}`;R.txt=txt;
+ const pan=[...R.c.pan].filter(id=>R.need[id]>.5).map(id=>ING[id].n);
+ return`<div class="shead"><span><span class="cap" style="text-align:start;display:block">${d} dari ${n} sudah dibeli</span><b>${rp(total(R))}</b></span></div>
+ <div class="bar"><i style="width:${n?d/n*100:0}%"></i></div><p class="mini">Dibulatkan ke satuan beli di pasar atau supermarket. Ketuk untuk mencentang saat belanja.</p><p id="cp" class="mini" aria-live="polite"></p>
+ ${body}${pan.length?`<h3 class="cat">Pakai stok di rumah</h3><p class="mini">${pan.map(esc).join(', ')}</p>`:''}`}
+
+function comps(s){const c=s.o.parts.map(r=>({r,f:1}));if(s.o.rice&&NASI&&s.rg)c.push({r:NASI,f:s.rg/(NASI.ing.beras||70)});return c}
+const dot=t=>/[.!?]$/.test(t)?t:t+'.';
+function sheetHTML(){const s=R.slots[sheet];if(!s||!s.o)return'';const [a,b]=s.o.parts,n=sv||Math.round(R.P);
+ const q=(id,g)=>fmtQ(id,Math.max(1,Math.round(g*n))),C=comps(s),multi=C.length>1,t=Math.max(...C.map(c=>c.r.min));
+ const bahan=C.map(c=>{const g={};c.r.lines.forEach(l=>(g[l.k]=g[l.k]||[]).push(l));
+  return`${multi?`<h3 class="comp">${esc(c.r.n)}</h3>`:''}`+Object.entries(g).map(([k,ls])=>`<p class="grp">${esc(k)}</p>`+ls.map(l=>`<div class="ir">${tok(l.id)}<b>${q(l.id,l.g*c.f)}</b><span>${esc(ING[l.id].n)}${l.note?`<small>${esc(l.note)}</small>`:''}</span></div>`).join('')).join('')}).join('');
+ const cara=C.map(c=>`${multi?`<h3 class="comp">${esc(c.r.n)}<small>±${c.r.min} mnt</small></h3>`:''}<div class="steps">${c.r.steps.map(x=>`<p><span>${esc(dot(x.t))}${x.m||x.api?`<em class="tm">${x.m?`${ic('clock')}${x.m} mnt`:''}${x.api?`<i>api ${esc(x.api)}</i>`:''}</em>`:''}</span></p>`).join('')}</div>${c.r===NASI?`<p class="mini">Untuk ${n} porsi pakai ${q('beras',NASI.ing.beras*c.f)} beras (±${Math.round(NASI.ing.beras*c.f)} g per porsi dewasa).</p>`:''}${c.r.note?`<p class="tip"><b>Tips:</b> ${esc(c.r.note)}</p>`:''}`).join('');
+ const an=sheetAn;sheetAn=false;return`<div class="shbg${an?' an':''}" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(a.n)}">
+ <div class="shero">${dishArt(s.o.parts,s.o.rice)}<button class="ib" data-act="close" aria-label="Tutup">${ic('close')}</button></div>
+ <div class="sbody"><span class="cap" style="text-align:start;display:block">${DAYF[s.di]} · ${MEAL_UI[s.m][0]}</span><h2>${esc(a.n)}${b?` <span style="color:var(--mut);font-weight:600">+ ${esc(b.n)}</span>`:''}${s.o.rice?` <span style="color:var(--mut);font-weight:600">+ nasi</span>`:''}</h2>
+ <div class="acts"><button data-act="swap" data-i="${sheet}">${ic('swap')}Ganti menu</button><button data-act="toshop">${ic('cart')}Daftar belanja</button><button data-act="copyr">${ic('copy')}Salin resep</button></div>
+ <div class="kv"><div><b>${Math.round(kcalOf(s.ing))}</b><small>kkal/porsi</small></div><div><b>±${t} mnt</b><small>waktu masak</small></div><div><b>${rp(optCost(s))}</b><small>per porsi</small></div></div>
+ <p id="cpr" class="mini" aria-live="polite"></p>
+ <div class="tabs"><button data-act="stab" data-v="bahan" ${pressed(stab==='bahan')}>Bahan</button><button data-act="stab" data-v="cara" ${pressed(stab==='cara')}>Cara masak</button></div>
+ ${stab==='bahan'?`<div class="srv"><span>Untuk ${n} porsi</span><span class="stp"><button data-act="sv" data-v="-1" aria-label="Kurangi porsi">−</button><output>${n}</output><button class="plus" data-act="sv" data-v="1" aria-label="Tambah porsi">+</button></span></div>${bahan}`:cara}
+ </div></div></div>`}
+function recipeText(s,n){return comps(s).map(c=>`*${c.r.n}* (${n} porsi)\n`+c.r.lines.map(l=>`- ${ING[l.id].n} ${fmtQ(l.id,Math.max(1,Math.round(l.g*c.f*n)))}${l.note?` (${l.note})`:''}`).join('\n')+'\n\n'+c.r.steps.map((x,i)=>`${i+1}. ${dot(x.t)}${x.m?` (${x.m} mnt)`:''}`).join('\n')).join('\n\n')}
+
+function dbv(){const list=Object.values(ING).filter(i=>(!dbc||i.c===dbc)&&(!dbq||i.n.toLowerCase().includes(dbq.toLowerCase())));
+ const now=Date.now(),old=i=>i.tgl&&now-Date.parse(i.tgl)>35*864e5,auto=list.filter(i=>i.met==='otomatis').length;
+ return`${top()}<main class="body"><h1 class="q">Database bahan</h1><p class="sub">${Object.keys(ING).length} bahan · ${RCP.length} resep · ${Object.values(ING).filter(i=>i.met==='otomatis').length} harga diperbarui otomatis tiap minggu dari Panel Harga Bapanas dan Info Pangan Jakarta. Harga lain diisi manual dan ditandai bila lebih dari 5 minggu.</p>
+ <div class="search">${ic('search')}<input id="dbq" placeholder="Cari bahan…" value="${esc(dbq)}" autocomplete="off"></div>
+ <div class="pills"><button data-act="dbc" data-v="" ${pressed(!dbc)}>Semua</button>${Object.entries(CAT).map(([k,v])=>`<button data-act="dbc" data-v="${k}" ${pressed(dbc===k)}>${v}</button>`).join('')}</div>
+ <div class="scroll"><table class="t stack"><thead><tr><th>Bahan</th><th class="r">Harga per kg/L</th><th class="r">Beli per</th><th class="r">kkal/100 g</th><th>Sumber & tanggal</th></tr></thead><tbody>
+ ${list.map(i=>`<tr><td>${tok(i.id)}<b>${esc(i.n)}</b></td><td class="r">${rp(i.p)}</td><td class="r">${fmtQ(i.id,i.st)}</td><td class="r">${i.k}</td><td class="mini"><span class="met ${i.met}">${i.met||'—'}</span> ${esc(i.src)}<br>${esc(i.tgl)}${old(i)?' <b style="color:var(--warn)">perlu dicek</b>':''}</td></tr>`).join('')}</tbody></table></div></main>`}
+
+let prevView='wiz',sheetAn=false;
+function render(keep){const y=scrollY;const a=$('#app');
+ if(!DB){a.innerHTML=top()+`<main class="body gen"><p class="sub">${esc(DBERR||'Memuat database…')}</p></main>`;return}
+ a.innerHTML=view==='home'?home():view==='wiz'?wiz():view==='gen'?gen(genK):view==='db'?dbv():plan();
+ const shY=document.querySelector('.sheet')?.scrollTop||0;
+ if(sheet!=null&&R){a.insertAdjacentHTML('beforeend',sheetHTML());const sh=document.querySelector('.sheet');if(sh&&keep)sh.scrollTop=shY}
+ document.body.style.overflow=sheet!=null?'hidden':'';
+ if(keep)scrollTo(0,y);
+ if(view==='wiz'&&step===8)calcMin()}
+let genK=0;
+function generate(){syncGrid();view='gen';genK=0;render();scrollTo(0,0);R=build();save();
+ const fast=matchMedia('(prefers-reduced-motion: reduce)').matches,dt=fast?60:420;
+ genT.forEach(clearTimeout);genT=GEN.map((_,i)=>setTimeout(()=>{genK=i+1;if(view==='gen')render()},dt*(i+1)));
+ genT.push(setTimeout(()=>{if(view==='gen'){view='plan';render();scrollTo(0,0)}},dt*6))}
+function copy(text,el){navigator.clipboard.writeText(text).then(()=>{const p=$(el);if(p)p.textContent='Tersalin. Tinggal tempel di WhatsApp.'},()=>{const p=$(el);if(p)p.textContent='Browser ini tidak mengizinkan salin otomatis.'})}
+const togId=(arr,id)=>{const i=arr.findIndex(x=>x.id===id);i<0?arr.push({id}):arr.splice(i,1)};
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,k=b.dataset.k,v=b.dataset.v;
+ if(a==='close'&&b.classList.contains('shbg')&&e.target!==b)return;
+ err='';let keep=true;
+ switch(a){
+  case'inc':st[k]=Math.max(k==='ad'?1:0,Math.min(12,st[k]+ +v));break;
+  case'meal':st.meals[+b.dataset.i]=st.meals[+b.dataset.i]?0:1;break;
+  case'day':st.days[+b.dataset.i]=st.days[+b.dataset.i]?0:1;break;
+  case'tog':{const s=st[k],i=s.indexOf(v);i<0?s.push(v):s.splice(i,1);break}
+  case'diet':if(!v)st.diet=[];else{const i=st.diet.indexOf(v);if(i<0){st.diet.push(v);if(v==='vegan'&&!st.diet.includes('veg'))st.diet.push('veg')}else st.diet.splice(i,1)}break;
+  case'kc':st.kcal=+v;break;
+  case'dis1':togId(st.dis,v);break;
+  case'disq':{const ids=DISQ[+b.dataset.i][1],on=ids.every(id=>has(st.dis,id));ids.forEach(id=>{const i=st.dis.findIndex(x=>x.id===id);if(on&&i>=0)st.dis.splice(i,1);if(!on&&i<0)st.dis.push({id})});break}
+  case'disT':if(dq.trim()&&!st.dis.some(x=>x.t&&x.t.toLowerCase()===dq.trim().toLowerCase()))st.dis.push({t:dq.trim()});dq='';break;
+  case'disRm':st.dis=st.dis.filter(x=>x.t!==v);break;
+  case'pan':togId(st.pan,v);break;
+  case'pf':pf=v;break;
+  case'staples':STAPLE.forEach(id=>{if(!has(st.pan,id))st.pan.push({id})});break;
+  case'prev':step=Math.max(0,step-1);keep=false;break;
+  case'next':if(step===1&&(!st.meals.some(x=>x)||!st.days.some(x=>x))){err='Pilih minimal satu waktu makan dan satu hari.';break}step++;keep=false;break;
+  case'make':if(st.bud<50000){err='Isi budget minimal Rp50.000.';break}generate();return;
+  case'start':view='wiz';step=0;keep=false;break;
+  case'edit':view='wiz';step=0;sheet=null;keep=false;break;
+  case'db':prevView=view;view='db';keep=false;break;
+  case'dbback':view=prevView;break;
+  case'dbc':dbc=v;break;
+  case'tab':view=v;sheet=null;keep=false;break;
+  case'open':sheet=+b.dataset.i;sheetAn=true;sv=0;stab='bahan';break;
+  case'close':sheet=null;break;
+  case'stab':stab=v;break;
+  case'sv':sv=Math.max(1,Math.min(30,(sv||Math.round(R.P))+ +v));break;
+  case'swap':swap(+b.dataset.i);sv=0;break;
+  case'toshop':sheet=null;view='shop';keep=false;break;
+  case'reroll':seed=(seed*7+13)%1e6;syncGrid();R=build();ticks.clear();saveTicks();break;
+  case'tick':ticks.has(v)?ticks.delete(v):ticks.add(v);saveTicks();break;
+  case'copy':copy(R.txt,'#cp');return;
+  case'copyr':{const sl=R.slots[sheet];copy(recipeText(sl,sv||Math.round(R.P)),'#cpr');return}
+ }
+ save();render(keep);if(!keep)scrollTo(0,0)});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='dq'||t.id==='pq'||t.id==='dbq'){if(t.id==='dq')dq=t.value;else if(t.id==='pq')pq=t.value;else dbq=t.value;const pos=t.selectionStart;render(true);const n=$('#'+t.id);n.focus();n.setSelectionRange(pos,pos)}
+ if(t.id==='bud'||t.id==='budr'){st.bud=+t.value.replace(/\D/g,'')||0;save();if(t.id==='budr'){const m=$('#bud');m.value='Rp'+st.bud.toLocaleString('id-ID')}else{const r=$('#budr');r.value=st.bud}if(minC!=null){const r=$('#roomBox');r.innerHTML=roomHTML()}}
+ if(t.id==='kcin'){st.kcal=Math.min(5000,+t.value.replace(/\D/g,'')||0);save()}});
+document.addEventListener('change',e=>{if(e.target.id==='bud')e.target.value='Rp'+st.bud.toLocaleString('id-ID');if(e.target.id==='kcin'){if(!st.kcal)st.kcal=2000;render(true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet!=null){sheet=null;render(true)}if(e.key==='Enter'&&e.target.id==='dq'&&dq.trim()){e.preventDefault();$('[data-act=disT]')?.click()}});
+window.__T={build,setSt:s=>{st=Object.assign(DEF(),s);syncGrid()},total,get ING(){return ING},get RCP(){return RCP},get st(){return st},loadDB,recipeText,comps};
+render();fetchDB().then(()=>render());
+}
+</script>
+</body>
+</html>

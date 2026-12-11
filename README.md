@@ -1,0 +1,67 @@
+# Santapan
+
+Perencana menu mingguan untuk rumah tangga Indonesia. Struktur sama seperti aplikasi PRO lain (Pro Absensi, Pro Scan):
+halaman web statis di **GitHub Pages**, data di **Google Sheets**, dan **Apps Script** sebagai jembatan.
+
+```
+santapan/
+├── index.html              aplikasi (satu file)
+├── data/seed.json          isi awal ketiga database + cadangan bila API mati
+└── apps-script/
+    ├── Code.gs             backend: setup database, API, update harga mingguan
+    └── appsscript.json     manifest (zona waktu Asia/Jakarta, web app publik)
+```
+
+## Tiga database
+
+| File Google Sheets | Tab | Isi | Siapa yang mengubah |
+|---|---|---|---|
+| **DB Harga** | `Bahan` | 84 bahan: kategori, satuan beli di pasar, kkal/100 g, tag alergi/diet | Manual, jarang |
+| | `Harga_Terkini` | Harga per kg/L yang dipakai aplikasi, tanggal, sumber, `otomatis`/`manual` | Script (otomatis) + manual |
+| | `Harga_Log` | Riwayat semua harga mingguan (untuk grafik tren nanti) | Script |
+| | `Sumber_Harga` | Pemetaan bahan → kode komoditas di Bapanas / Info Pangan Jakarta, faktor konversi, prioritas | Manual |
+| | `Log_Update` | Hasil tiap update: berapa diperbarui, ditahan, gagal | Script |
+| **DB Menu** | `Menu` | 80 menu + Nasi putih: jenis (U menu lengkap, L lauk, V sayur, N nasi), gaya masakan, waktu makan, alat, total menit, pakai nasi, aktif | Manual |
+| **DB Resep** | `Resep_Bahan` | Gram per porsi dewasa, dikelompokkan (Bumbu kuning (haluskan), Bumbu cemplung, dst.) + catatan potong | Manual |
+| | `Resep_Langkah` | Langkah berurutan dengan menit dan besar api | Manual |
+
+Tag pada `Bahan`: M daging darat · R daging merah · P babi · F ikan · S udang/seafood · E telur · D susu · N kacang tanah · K kedelai · G gluten · L cair (ml).
+Untuk menonaktifkan bahan atau menu tanpa menghapus, isi `aktif` = 0.
+
+## Harga mingguan
+
+`updatePrices()` jalan tiap **Senin 06.00 WIB**:
+
+1. Ambil harga konsumen DKI Jakarta dari **Panel Harga Bapanas** (`api-panelhargav2.badanpangan.go.id`, province_id 11, level_harga_id 3).
+2. Ambil rata-rata 44 pasar dari **Info Pangan Jakarta** (`infopangan.jakarta.go.id/api2/v1/public/master-data/commodities`).
+3. Untuk tiap bahan di `Sumber_Harga`, pakai sumber dengan prioritas tertinggi yang punya angka; kalikan `faktor` (misalnya kelapa per butir × 2,5 = per kg parut; turunan: daging giling = 0,88 × daging sapi).
+4. Perubahan > 35% dari minggu lalu **ditahan** (status `ditahan` di `Harga_Log`) supaya salah input dari sumber tidak langsung masuk. Cek lalu salin manual ke `Harga_Terkini` bila benar.
+5. Bahan tanpa sumber publik (sayur daun, tahu/tempe, saus, bumbu kering, dll.) berstatus `manual`. Aplikasi menandai "perlu dicek" bila tanggalnya lebih dari 5 minggu.
+
+Saat ini 23 bahan otomatis. Bahan yang berkontribusi besar ke biaya (beras, ayam, telur, cabai, bawang, minyak, ikan, daging) sudah tercakup.
+
+## Pemasangan (±15 menit)
+
+1. **GitHub:** repo `nikoarian8-sys/santapan` sudah berisi semua file; aktifkan *Settings → Pages* (branch `main`, root). Catat URL-nya, misalnya `https://nikoarian8-sys.github.io/santapan/`.
+2. **Apps Script:** buka script.google.com → *New project* → beri nama "Santapan API".
+   - Tempel isi `Code.gs`. Di *Project Settings* centang "Show appsscript.json", lalu tempel isi `appsscript.json`.
+   - Di *Project Settings → Script properties* tambahkan `SEED_URL` = `https://nikoarian8-sys.github.io/santapan/data/seed.json`.
+3. Jalankan **`setupDatabases`** sekali (izinkan akses Drive/Sheets). Tiga file dibuat di folder Drive "Santapan"; tautannya muncul di *Execution log*.
+4. Jalankan **`updatePrices`** sekali untuk tes, lalu **`installWeeklyTrigger`**.
+5. *Deploy → New deployment → Web app* (Execute as: Me, Who has access: Anyone). Salin URL `/exec`.
+6. Di `index.html`, isi `const API_URL='…/exec';` lalu commit. Selesai.
+
+Cek kesehatan: buka `…/exec?action=status` (update terakhir + daftar harga yang perlu dicek).
+
+## Cara aplikasi memuat data
+
+`index.html` mengambil `API_URL?action=db` (di-cache 30 menit di Apps Script dan di browser).
+Bila API belum diisi atau gagal, aplikasi memakai `data/seed.json`, jadi aplikasi tetap jalan.
+Setelah mengubah resep di Sheet, perubahan muncul paling lambat 30 menit (atau jalankan `clearCache()`).
+
+## Menambah resep
+
+1. `Menu`: tambah baris dengan `id` unik (huruf kecil, tanpa spasi).
+2. `Resep_Bahan`: satu baris per bahan, `bahan_id` harus ada di `Bahan`, gram per **1 porsi dewasa**. Kelompokkan dengan nama yang jelas, misalnya `Bumbu kuning (haluskan)`.
+3. `Resep_Langkah`: langkah berurutan; isi `menit` dan `api` (kecil/sedang/besar) bila relevan. Total menit di `Menu` sebaiknya = jumlah menit langkah.
+4. Menu dengan `pakai_nasi` = 1 otomatis mendapat komponen **Nasi putih** (70 g beras per porsi dewasa, disesuaikan bila ada target kalori).
