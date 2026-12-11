@@ -45,7 +45,7 @@ Saat ini 23 bahan otomatis. Bahan yang berkontribusi besar ke biaya (beras, ayam
 1. **GitHub:** repo `nikoarian8-sys/santapan` sudah berisi semua file; aktifkan *Settings → Pages* (branch `main`, root). Catat URL-nya, misalnya `https://nikoarian8-sys.github.io/santapan/`.
 2. **Apps Script:** buka script.google.com → *New project* → beri nama "Santapan API".
    - Tempel isi `Code.gs`. Di *Project Settings* centang "Show appsscript.json", lalu tempel isi `appsscript.json`.
-   - Di *Project Settings → Script properties* tambahkan `SEED_URL` = `https://nikoarian8-sys.github.io/santapan/data/seed.json`.
+   - Di *Project Settings → Script properties* tambahkan `SEED_URL` (opsional; default sudah `https://raw.githubusercontent.com/nikoarian8-sys/santapan/main/data/seed.json`).
 3. Jalankan **`setupDatabases`** sekali (izinkan akses Drive/Sheets). Tiga file dibuat di folder Drive "Santapan"; tautannya muncul di *Execution log*.
 4. Jalankan **`updatePrices`** sekali untuk tes, lalu **`installWeeklyTrigger`**.
 5. *Deploy → New deployment → Web app* (Execute as: Me, Who has access: Anyone). Salin URL `/exec`.

@@ -14,7 +14,7 @@
  *   doGet(e)              -> Web App: ?action=db (semua data) | ?action=harga | ?action=status
  */
 
-const SEED_URL_DEFAULT = 'https://nikoarian8-sys.github.io/santapan/data/seed.json';
+const SEED_URL_DEFAULT = 'https://raw.githubusercontent.com/nikoarian8-sys/santapan/main/data/seed.json';
 const CACHE_KEY = 'ms_db_v1';
 const CACHE_SECONDS = 1800;
 const MAX_CHANGE = 0.35; // perubahan harga > 35% minggu ke minggu ditahan untuk dicek manual
