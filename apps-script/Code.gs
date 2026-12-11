@@ -21,7 +21,7 @@ const MAX_CHANGE = 0.35; // perubahan harga > 35% minggu ke minggu ditahan untuk
 
 const SCHEMA = {
   DB_HARGA: {
-    title: 'Santapan – DB Harga',
+    title: 'Santapan - DB Harga',
     tabs: {
       Bahan: ['id', 'nama', 'kategori', 'kategori_nama', 'satuan_beli', 'satuan', 'kkal_100g', 'tag', 'aktif'],
       Harga_Terkini: ['bahan_id', 'nama', 'harga_per_kg', 'tanggal', 'sumber', 'metode'],
@@ -31,11 +31,11 @@ const SCHEMA = {
     }
   },
   DB_MENU: {
-    title: 'Santapan – DB Menu',
+    title: 'Santapan - DB Menu',
     tabs: { Menu: ['id', 'nama', 'jenis', 'masakan', 'waktu_makan', 'alat', 'menit', 'pakai_nasi', 'catatan', 'aktif'] }
   },
   DB_RESEP: {
-    title: 'Santapan – DB Resep',
+    title: 'Santapan - DB Resep',
     tabs: {
       Resep_Bahan: ['resep_id', 'urut', 'kelompok', 'bahan_id', 'gram_per_porsi', 'catatan'],
       Resep_Langkah: ['resep_id', 'urut', 'langkah', 'menit', 'api']
