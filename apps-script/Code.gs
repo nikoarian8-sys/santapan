@@ -9,6 +9,7 @@
  * Fungsi yang dijalankan manual (sekali):
  *   setupDatabases()      -> membuat 3 Sheet dari data/seed.json, menyimpan ID-nya
  *   installWeeklyTrigger()-> update harga tiap Senin 06.00 WIB
+ *   syncFromSeed()        -> ambil resep & bahan baru dari GitHub tanpa mengubah harga/riwayat
  * Otomatis:
  *   updatePrices()        -> ambil harga Panel Harga Bapanas + Info Pangan Jakarta
  *   doGet(e)              -> Web App: ?action=db (semua data) | ?action=harga | ?action=status
@@ -37,7 +38,7 @@ const SCHEMA = {
   DB_RESEP: {
     title: 'Santapan - DB Resep',
     tabs: {
-      Resep_Bahan: ['resep_id', 'urut', 'kelompok', 'bahan_id', 'gram_per_porsi', 'catatan'],
+      Resep_Bahan: ['resep_id', 'urut', 'kelompok', 'bahan_id', 'gram_per_porsi', 'catatan', 'opsional'],
       Resep_Langkah: ['resep_id', 'urut', 'langkah', 'menit', 'api']
     }
   }
@@ -109,6 +110,49 @@ function installWeeklyTrigger() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'updatePrices').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('updatePrices').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(6).create();
   Logger.log('Trigger mingguan terpasang: Senin 06.00 (zona waktu proyek).');
+}
+
+/**
+ * Perbarui resep dari data/seed.json di GitHub.
+ * - Menu, Resep_Bahan, Resep_Langkah: ditimpa penuh dari seed (resep dikelola di repo).
+ * - Bahan, Harga_Terkini, Sumber_Harga: hanya baris BARU yang ditambahkan; harga & riwayat yang ada tidak diubah.
+ */
+function syncFromSeed() {
+  const props = PropertiesService.getScriptProperties();
+  const url = props.getProperty('SEED_URL') || SEED_URL_DEFAULT;
+  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('Seed tidak bisa diambil (HTTP ' + res.getResponseCode() + ')');
+  const seed = JSON.parse(res.getContentText());
+  const m = open_('DB_MENU'), r = open_('DB_RESEP'), h = open_('DB_HARGA');
+  writeTable_(m.getSheetByName('Menu') || m.insertSheet('Menu'), SCHEMA.DB_MENU.tabs.Menu, seed.menu);
+  writeTable_(r.getSheetByName('Resep_Bahan') || r.insertSheet('Resep_Bahan'), SCHEMA.DB_RESEP.tabs.Resep_Bahan, seed.resep_bahan);
+  writeTable_(r.getSheetByName('Resep_Langkah') || r.insertSheet('Resep_Langkah'), SCHEMA.DB_RESEP.tabs.Resep_Langkah, seed.resep_langkah);
+
+  const names = {}; seed.bahan.forEach(b => names[b.id] = b.nama);
+  const added = {
+    Bahan: appendNew_(h.getSheetByName('Bahan'), SCHEMA.DB_HARGA.tabs.Bahan, seed.bahan, x => x.id),
+    Harga_Terkini: appendNew_(h.getSheetByName('Harga_Terkini'), SCHEMA.DB_HARGA.tabs.Harga_Terkini,
+      seed.harga.map(x => Object.assign({ nama: names[x.bahan_id] || '' }, x)), x => x.bahan_id),
+    Sumber_Harga: appendNew_(h.getSheetByName('Sumber_Harga'), SCHEMA.DB_HARGA.tabs.Sumber_Harga, seed.sumber_harga,
+      x => x.bahan_id + '|' + x.sumber + '|' + x.kode)
+  };
+  clearCache();
+  Logger.log('Resep: %s menu, %s baris bahan, %s langkah. Baru ditambahkan: %s', seed.menu.length, seed.resep_bahan.length,
+    seed.resep_langkah.length, JSON.stringify(added));
+}
+
+function appendNew_(sh, headers, rows, keyFn) {
+  const have = new Set(readTable_(sh).map(x => String(keyFn(x))));
+  const fresh = rows.filter(x => !have.has(String(keyFn(x))));
+  if (!fresh.length) return 0;
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  const vals = fresh.map(x => head.map(k => x[k] === undefined || x[k] === null ? '' : x[k]));
+  const start = sh.getLastRow() + 1;
+  sh.getRange(start, 1, vals.length, head.length).setNumberFormat('@').setValues(vals.map(r => r.map(String)));
+  ['harga_per_kg', 'satuan_beli', 'kkal_100g', 'aktif', 'faktor', 'prioritas'].forEach(k => {
+    const c = head.indexOf(k); if (c >= 0) sh.getRange(start, c + 1, vals.length, 1).setNumberFormat('0.##').setValues(vals.map(r => [r[c] === '' ? '' : Number(r[c])]));
+  });
+  return fresh.length;
 }
 
 /* ============ UPDATE HARGA MINGGUAN ============ */

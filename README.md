@@ -16,12 +16,12 @@ santapan/
 
 | File Google Sheets | Tab | Isi | Siapa yang mengubah |
 |---|---|---|---|
-| **DB Harga** | `Bahan` | 84 bahan: kategori, satuan beli di pasar, kkal/100 g, tag alergi/diet | Manual, jarang |
+| **DB Harga** | `Bahan` | 93 bahan: kategori, satuan beli di pasar, kkal/100 g, tag alergi/diet | Manual, jarang |
 | | `Harga_Terkini` | Harga per kg/L yang dipakai aplikasi, tanggal, sumber, `otomatis`/`manual` | Script (otomatis) + manual |
 | | `Harga_Log` | Riwayat semua harga mingguan (untuk grafik tren nanti) | Script |
 | | `Sumber_Harga` | Pemetaan bahan → kode komoditas di Bapanas / Info Pangan Jakarta, faktor konversi, prioritas | Manual |
 | | `Log_Update` | Hasil tiap update: berapa diperbarui, ditahan, gagal | Script |
-| **DB Menu** | `Menu` | 80 menu + Nasi putih: jenis (U menu lengkap, L lauk, V sayur, N nasi), gaya masakan, waktu makan, alat, total menit, pakai nasi, aktif | Manual |
+| **DB Menu** | `Menu` | 125 menu + Nasi putih: jenis (U menu lengkap, L lauk, V sayur, N nasi), gaya masakan, waktu makan, alat, total menit, pakai nasi, aktif | Manual |
 | **DB Resep** | `Resep_Bahan` | Gram per porsi dewasa, dikelompokkan (Bumbu kuning (haluskan), Bumbu cemplung, dst.) + catatan potong | Manual |
 | | `Resep_Langkah` | Langkah berurutan dengan menit dan besar api | Manual |
 
@@ -65,3 +65,19 @@ Setelah mengubah resep di Sheet, perubahan muncul paling lambat 30 menit (atau j
 2. `Resep_Bahan`: satu baris per bahan, `bahan_id` harus ada di `Bahan`, gram per **1 porsi dewasa**. Kelompokkan dengan nama yang jelas, misalnya `Bumbu kuning (haluskan)`.
 3. `Resep_Langkah`: langkah berurutan; isi `menit` dan `api` (kecil/sedang/besar) bila relevan. Total menit di `Menu` sebaiknya = jumlah menit langkah.
 4. Menu dengan `pakai_nasi` = 1 otomatis mendapat komponen **Nasi putih** (70 g beras per porsi dewasa, disesuaikan bila ada target kalori).
+
+## Memperbarui resep dari GitHub
+
+Resep dikelola di `data/seed.json` (repo ini). Setelah ada resep baru di repo, buka Apps Script lalu jalankan **`syncFromSeed`**:
+Menu, Resep_Bahan dan Resep_Langkah ditimpa dari repo; bahan, harga dan mapping sumber yang **baru** ditambahkan, sedangkan harga & riwayat yang sudah ada tidak disentuh.
+(Edit resep langsung di Sheet akan tertimpa saat `syncFromSeed` dijalankan lagi.)
+
+## Pasang di layar utama HP
+
+Buka situs di Safari → Bagikan → *Add to Home Screen*. Aplikasi terbuka layar penuh dengan ikon Santapan.
+Bila ikon lama sudah terpasang, hapus dulu lalu tambahkan lagi agar pengaturan baru terbaca.
+
+## Rencana tersimpan & berbagi
+
+Setiap menu yang disusun tersimpan otomatis di HP (12 terakhir) dan muncul di halaman awal.
+Tombol **Bagikan rencana** membuat tautan berisi menu tersebut; dibuka di HP lain, menu yang sama langsung tampil dan ikut tersimpan.
