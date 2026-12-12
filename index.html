@@ -291,12 +291,24 @@ function loadDB(d){
  (d.varian||[]).filter(v=>String(v.aktif)!=='0'&&byId[v.resep_id]).forEach(v=>RCP.push(applyV(byId[v.resep_id],v)));
  const nm=act.find(m=>m.id==='nasi');NASI=nm?mk(nm):null;
  DB=d}
+// Database live (Sheets) didahulukan; menu/bahan yang belum tersinkron diambil dari seed.json bawaan
+function mergeDB(a,b){
+ const o=Object.assign({},a),has=(arr,k)=>new Set((arr||[]).map(x=>String(x[k])));
+ const add=(key,k,filt)=>{const s=has(a[key],k);o[key]=(a[key]||[]).concat((b[key]||[]).filter(x=>!s.has(String(x[k]))&&(!filt||filt(x))))};
+ add('bahan','id');add('harga','bahan_id');add('sumber_harga','bahan_id');
+ const mids=has(a.menu,'id');const newM=new Set((b.menu||[]).filter(m=>!mids.has(String(m.id))).map(m=>String(m.id)));
+ o.menu=(a.menu||[]).concat((b.menu||[]).filter(m=>newM.has(String(m.id))));
+ o.resep_bahan=(a.resep_bahan||[]).concat((b.resep_bahan||[]).filter(l=>newM.has(String(l.resep_id))));
+ o.resep_langkah=(a.resep_langkah||[]).concat((b.resep_langkah||[]).filter(l=>newM.has(String(l.resep_id))));
+ add('varian','varian_id');return o}
 async function fetchDB(){
  if(window.MS_SEED){loadDB(window.MS_SEED);return}
  let cached=null;try{cached=JSON.parse(localStorage.getItem('menuSeminggu.db')||'null')}catch(e){}
  if(cached){loadDB(cached);render()}
- const urls=[API_URL?API_URL+'?action=db':null,'data/seed.json'].filter(Boolean);
- for(const u of urls){try{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)continue;const d=await r.json();if(!d||!d.bahan)continue;loadDB(d);try{localStorage.setItem('menuSeminggu.db',JSON.stringify(d))}catch(e){}return}catch(e){}}
+ const get=async u=>{try{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)return null;const d=await r.json();return d&&d.bahan?d:null}catch(e){return null}};
+ const [api,seed]=await Promise.all([API_URL?get(API_URL+'?action=db'):null,get('data/seed.json')]);
+ const d=api&&seed?mergeDB(api,seed):(api||seed);
+ if(d){loadDB(d);try{localStorage.setItem('menuSeminggu.db',JSON.stringify(d))}catch(e){}return}
  if(!cached)DBERR='Database tidak bisa dimuat. Periksa koneksi lalu muat ulang halaman.'}
 
 const DAYS=['Sen','Sel','Rab','Kam','Jum','Sab','Min'],DAYF=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
