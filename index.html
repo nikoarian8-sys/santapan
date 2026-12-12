@@ -265,6 +265,17 @@ function loadDB(d){
   return{id:m.id,n:m.nama,kind:m.jenis,cu:String(m.masakan||'').split('|'),me:m.waktu_makan||'',eq:m.alat||'',min:+m.menit||0,rice:String(m.pakai_nasi)==='1'||m.pakai_nasi===true,note:m.catatan||'',ing,lines:L,steps:(steps[m.id]||[]).sort((a,b)=>a.u-b.u)}};
  const act=(d.menu||[]).filter(m=>String(m.aktif)!=='0');
  RCP=act.filter(m=>m.jenis!=='N').map(mk).filter(r=>Object.keys(r.ing).length);
+ const byId={};RCP.forEach(r=>byId[r.id]=r);
+ const applyV=(b,v)=>{let lines=b.lines.map(l=>Object.assign({},l));const g0=(lines[0]||{}).k||'Bahan utama';
+  String(v.ganti||'').split(';').map(x=>x.trim()).filter(Boolean).forEach(p=>{
+   if(p[0]==='+'){const [id,g]=p.slice(1).split(':');if(ING[id])lines.push({u:999,k:g0,id,g:+g||0,note:'',opt:false})}
+   else if(p[0]==='-'){const id=p.slice(1);lines=lines.filter(l=>l.id!==id)}
+   else{const [a,rest]=p.split('>');const [id,g]=String(rest||'').split(':');lines.forEach(l=>{if(l.id===a&&ING[id]){l.id=id;if(g)l.g=+g}})}});
+  const reps=String(v.teks||'').split('|').map(x=>x.split('>')).filter(x=>x.length===2&&x[0]);
+  const tx=t=>reps.reduce((q,[a,c])=>q.split(a).join(c),String(t||''));
+  const ing={};lines.forEach(l=>{l.note=tx(l.note);ing[l.id]=(ing[l.id]||0)+l.g});
+  return Object.assign({},b,{id:v.varian_id,n:v.nama,base:b.id,lines,ing,steps:b.steps.map(x=>Object.assign({},x,{t:tx(x.t)})),min:+v.menit||b.min,note:v.catatan||b.note})};
+ (d.varian||[]).filter(v=>String(v.aktif)!=='0'&&byId[v.resep_id]).forEach(v=>RCP.push(applyV(byId[v.resep_id],v)));
  const nm=act.find(m=>m.id==='nasi');NASI=nm?mk(nm):null;
  DB=d}
 async function fetchDB(){
@@ -278,9 +289,10 @@ async function fetchDB(){
 const DAYS=['Sen','Sel','Rab','Kam','Jum','Sab','Min'],DAYF=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
 const MEALS=['b','l','d','s'],MEALN={b:'Sarapan',l:'Makan siang',d:'Makan malam',s:'Camilan'},W={b:.25,l:.35,d:.30,s:.10};
 const EQ=[['r','Rice cooker'],['o','Oven'],['a','Air fryer'],['s','Kukusan / dandang'],['m','Microwave'],['b','Blender']];
-const DIETS=[['halal','Halal','P'],['veg','Vegetarian','MFS'],['vegan','Vegan','MFSED'],['pesca','Pescatarian','M'],['nored','Tanpa daging merah','R'],['low','Rendah karbo','']];
+const uk=r=>r.base||r.id;
+const DIETS=[['halal','Halal','PA'],['veg','Vegetarian','MFS'],['vegan','Vegan','MFSED'],['pesca','Pescatarian','M'],['nored','Tanpa daging merah','R'],['low','Rendah karbo','']];
 const ALG=[['E','Telur'],['D','Susu & keju'],['N','Kacang tanah'],['K','Kedelai'],['G','Gluten / gandum'],['F','Ikan'],['S','Udang & seafood']];
-const CU=[['indo','Rumahan Indonesia'],['padang','Padang / Minang'],['jawa','Jawa'],['sunda','Sunda'],['manado','Manado'],['chindo','Chinese-Indo'],['western','Western'],['asia','Jepang & Korea'],['sehat','Sehat / ringan']];
+const CU=[['indo','Rumahan Indonesia'],['padang','Padang / Minang'],['jateng','Jawa Tengah'],['jatim','Jawa Timur'],['sunda','Sunda'],['manado','Manado'],['makassar','Makassar'],['chindo','Chinese-Indo'],['jajanan','Jajanan'],['western','Western'],['italia','Italia'],['jepang','Jepang'],['korea','Korea'],['thai','Thailand'],['sehat','Sehat / ringan']];
 const STAPLE=['garam','gula','minyak','kecap','bkering','bm','bp'];
 const PG={dada:'ayam',ati:'ayam',sosis:'ayam',sapig:'sapi'};
 const STEPS=['Penghuni','Jadwal','Alat','Diet & alergi','Selera','Kalori','Tidak suka','Stok dapur','Budget'];
@@ -294,6 +306,7 @@ const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+M
 const DEF=()=>({ad:2,ki:1,meals:[1,1,1,0],days:[1,1,1,1,1,1,1],grid:DAYS.map(()=>[1,1,1,0]),eq:['r'],diet:[],alg:[],cu:[],kcal:0,dis:[],pan:[],bud:1000000});
 let st=DEF(),seed=Date.now()%1e6,view='home',step=0,R=null,err='';
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.st){st=Object.assign(DEF(),j.st);if(j.seed)seed=j.seed}}catch(e){}
+st.cu=(st.cu||[]).flatMap(c=>c==='jawa'?['jateng','jatim']:c==='asia'?['jepang','korea']:[c]);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,seed}))}catch(e){}};
 
 /* ===== MESIN PERENCANA ===== */
@@ -346,16 +359,16 @@ const total=S=>{let t=0;for(const id in S.need)t+=bc(S,id,S.need[id]);return t};
 const marg=(S,ing)=>{let t=0;for(const id in ing){const n=S.need[id]||0;t+=bc(S,id,n+ing[id]*S.P)-bc(S,id,n)}return t};
 const riceFor=(o,sl)=>{if(!o.rice)return 0;if(!st.kcal)return 70;const k=kcalOf(oIng(o,0));return Math.min(110,Math.max(40,Math.round((sl.share-k)/3.57/5)*5))};
 const lim=r=>r.kind==='V'?3:2;
-function put(S,sl,o){sl.o=o;sl.rg=riceFor(o,sl);sl.ing=oIng(o,sl.rg);for(const id in sl.ing)S.need[id]=(S.need[id]||0)+sl.ing[id]*S.P;o.parts.forEach(r=>S.used[r.id]=(S.used[r.id]||0)+1)}
-function take(S,sl){if(!sl.o)return;for(const id in sl.ing)S.need[id]-=sl.ing[id]*S.P;sl.o.parts.forEach(r=>S.used[r.id]--)}
+function put(S,sl,o){sl.o=o;sl.rg=riceFor(o,sl);sl.ing=oIng(o,sl.rg);for(const id in sl.ing)S.need[id]=(S.need[id]||0)+sl.ing[id]*S.P;o.parts.forEach(r=>S.used[uk(r)]=(S.used[uk(r)]||0)+1)}
+function take(S,sl){if(!sl.o)return;for(const id in sl.ing)S.need[id]-=sl.ing[id]*S.P;sl.o.parts.forEach(r=>S.used[uk(r)]--)}
 function scoreAll(S,sl){
  const near=new Set(),dp=new Set();
- S.slots.forEach(x=>{if(x===sl||!x.o)return;if(Math.abs(x.di-sl.di)<=1)x.o.parts.forEach(r=>near.add(r.id));if(x.di===sl.di){const p=prot(x.o);if(p)dp.add(p)}});
+ S.slots.forEach(x=>{if(x===sl||!x.o)return;if(Math.abs(x.di-sl.di)<=1)x.o.parts.forEach(r=>near.add(uk(r)));if(x.di===sl.di){const p=prot(x.o);if(p)dp.add(p)}});
  const cp=new Set(st.cu);
  return S.pool[sl.m].map(o=>{
   const rg=riceFor(o,sl),ing=oIng(o,rg),pp=marg(S,ing)/S.P;let s=-1.6*pp/Math.max(sl.tpp,500);
   let ph=0;for(const id in ing)if(S.c.pan.has(id)&&!STAPLE.includes(id))ph++;s+=0.6*Math.min(ph,3);
-  o.parts.forEach(r=>{const u=S.used[r.id]||0;s-=u*2.2;if(u>=lim(r))s-=6;if(near.has(r.id))s-=2.5});
+  o.parts.forEach(r=>{const u=S.used[uk(r)]||0;s-=u*2.2;if(u>=lim(r))s-=6;if(near.has(uk(r)))s-=2.5});
   const p=prot(o);if(p&&dp.has(p))s-=1.2;
   if(o.parts.length===2&&o.parts[0].cu.some(c=>o.parts[1].cu.includes(c)))s+=0.6;
   if(cp.size&&o.parts.some(r=>r.cu.some(c=>cp.has(c))))s+=0.8;
@@ -366,7 +379,7 @@ function fixBudget(S){
  for(let g=0;g<90;g++){
   const cur=total(S);if(cur<=st.bud)break;let bst=null;
   S.slots.forEach((sl,i)=>{if(!sl.o)return;const keep=sl.o;take(S,sl);const base=total(S);
-   S.pool[sl.m].forEach(o=>{if(o.key===keep.key||o.parts.some(r=>(S.used[r.id]||0)>=lim(r)))return;const sav=cur-(base+marg(S,oIng(o,riceFor(o,sl))));if(!bst||sav>bst.sav)bst={i,o,sav}});
+   S.pool[sl.m].forEach(o=>{if(o.key===keep.key||o.parts.some(r=>(S.used[uk(r)]||0)>=lim(r)))return;const sav=cur-(base+marg(S,oIng(o,riceFor(o,sl))));if(!bst||sav>bst.sav)bst={i,o,sav}});
    put(S,sl,keep)});
   if(!bst||bst.sav<=0.5)break;const sl=S.slots[bst.i];take(S,sl);put(S,sl,bst.o)}
  if(total(S)>st.bud)S.notes.push(`Dengan batasan yang dipilih, menu termurah yang bisa disusun masih ${rp(total(S))}, di atas budget ${rp(st.bud)}. Coba tambah budget, kurangi waktu makan, atau isi stok dapur.`)}
@@ -439,7 +452,7 @@ function dishArt(parts,rice){
 /* ===== UI ===== */
 const DIET_UI=[['', 'Tanpa batasan','Semua boleh','none'],['halal','Halal','Tanpa babi','halal'],['veg','Vegetarian','Tanpa daging & ikan','veg'],['vegan','Vegan','Hanya nabati','vegan'],['pesca','Pescatarian','Ikan ya, daging tidak','pesca'],['nored','Tanpa daging merah','Tanpa sapi & babi','nored'],['low','Rendah karbo','Tanpa nasi, sedikit tepung','low']];
 const ALG_UI=[['E','Telur','telur'],['D','Susu & keju','susu'],['N','Kacang tanah','kacang'],['K','Kedelai','tahu'],['G','Gluten','tepung'],['F','Ikan','kembung'],['S','Udang & seafood','udang']];
-const CU_UI={indo:['aygoreng','Ayam goreng, sop, pecel'],padang:['rendang','Rendang, gulai, balado'],jawa:['gudeg','Gudeg, bacem, lodeh'],sunda:['pepes','Pepes, sayur asem, karedok'],manado:['ayrica','Rica-rica, woku, tinutuan'],chindo:['capcay','Capcay, fuyunghai, cumi'],western:['bolognese','Pasta, schotel, sandwich'],asia:['oyakodon','Katsu, teriyaki, oyakodon'],sehat:['salad','Kukus, panggang, salad']};
+const CU_UI={indo:['aygoreng','Ayam goreng, sop, pecel'],padang:['rendang','Rendang, gulai, balado'],jateng:['gudeg','Gudeg, krecek, garang asem'],jatim:['rawon','Rawon, soto Lamongan, tahu tek'],sunda:['pepes','Pepes, sayur asem, karedok'],manado:['ayrica','Rica-rica, woku, klappertaart'],makassar:['konro','Konro, coto, pallubasa'],chindo:['capcay','Capcay, fuyunghai, cumi'],jajanan:['siomay','Siomay, martabak, risol'],western:['burger','Burger, fish & chips, steak'],italia:['carbonara','Carbonara, risotto, tiramisu'],jepang:['ramenshoyu','Ramen, katsu, kare'],korea:['tteokbokki','Tteokbokki, bibimbap, pajeon'],thai:['tomyum','Tom yum, pad thai, kra pao'],sehat:['salad','Kukus, panggang, salad']};
 const MEAL_UI={b:['Sarapan','Cepat & boleh diulang','#f6d9a8'],l:['Makan siang','Lauk + sayur + nasi','#c6dd92'],d:['Makan malam','Menu utama keluarga','#f2ab72'],s:['Camilan','Opsional, sore hari','#f2bcb3']};
 const EQ_UI=[['k','Kompor'],['r','Rice cooker'],['o','Oven'],['a','Air fryer'],['s','Kukusan'],['m','Microwave'],['b','Blender']];
 const DISQ=[['Cabai / pedas',['cmk','cmb','crw']],['Jeroan',['ati']],['Terong',['terong']],['Tauge',['tauge']],['Santan',['santan']],['Daging sapi',['sapi','sapig']],['Ikan',['lele','nila','kembung','tongkol','teri']],['Udang & cumi',['udang','cumi']],['Kol',['kol']],['Bawang bombay',['bombay']],['Brokoli',['brokoli']],['Jamur',['jamur']],['Seledri',['seledri']],['Kangkung',['kangkung']],['Tahu',['tahu']],['Tempe',['tempe']],['Kelapa',['kelapa']],['Terasi',['terasi']],['Kacang',['kacang']],['Nangka',['nangka']]];
@@ -473,7 +486,7 @@ const S_=[
   <div class="g2">${DIET_UI.map(([v,l,s,i])=>`<button class="tile" data-act="diet" data-v="${v}" ${pressed(v?st.diet.includes(v):!st.diet.length)}>${ic(i,'li')}<b>${l}</b><small>${s}</small></button>`).join('')}</div>
   <h2 class="h3">Ada alergi?</h2><div class="chips">${ALG_UI.map(([v,l,t])=>`<button class="chip" data-act="tog" data-k="alg" data-v="${v}" ${pressed(st.alg.includes(v))}>${tok(t)}${l}</button>`).join('')}</div>`,
  ()=>`<h1 class="q">Suka masakan gaya apa?</h1><p class="sub">Pilih yang paling sering dimasak di rumah. Kosongkan untuk semua gaya.</p>
-  <div class="g2">${CU.map(([v,l])=>{const r=RCP.find(x=>x.id===CU_UI[v][0]);return`<button class="tile" data-act="tog" data-k="cu" data-v="${v}" ${pressed(st.cu.includes(v))}>${dishArt([r],r.rice)}<b>${l}</b><small>${CU_UI[v][1]}</small></button>`}).join('')}</div>`,
+  <div class="g2">${CU.map(([v,l])=>{const r=RCP.find(x=>x.id===CU_UI[v][0])||RCP[0];return`<button class="tile" data-act="tog" data-k="cu" data-v="${v}" ${pressed(st.cu.includes(v))}>${dishArt([r],r.rice)}<b>${l}</b><small>${CU_UI[v][1]}</small></button>`}).join('')}</div>`,
  ()=>`<h1 class="q">Ada target kalori?</h1><p class="sub">Porsi nasi akan disesuaikan agar mendekati target.</p>
   <div class="list"><button class="opt" data-act="kc" data-v="0" ${pressed(!st.kcal)}><span class="av">${ic('none')}</span><span><b>Tidak, buat simpel saja</b><small>Menu seimbang dan mengenyangkan, tanpa hitung angka</small></span><span class="tick radio">${ic('check')}</span></button>
   <button class="opt" data-act="kc" data-v="2000" ${pressed(st.kcal)}><span class="av">${ic('star')}</span><span><b>Ya, saya punya target</b><small>Kalori per orang dewasa per hari</small></span><span class="tick radio">${ic('check')}</span></button></div>

@@ -16,14 +16,15 @@ santapan/
 
 | File Google Sheets | Tab | Isi | Siapa yang mengubah |
 |---|---|---|---|
-| **DB Harga** | `Bahan` | 93 bahan: kategori, satuan beli di pasar, kkal/100 g, tag alergi/diet | Manual, jarang |
+| **DB Harga** | `Bahan` | 146 bahan: kategori, satuan beli di pasar, kkal/100 g, tag alergi/diet | Manual, jarang |
 | | `Harga_Terkini` | Harga per kg/L yang dipakai aplikasi, tanggal, sumber, `otomatis`/`manual` | Script (otomatis) + manual |
 | | `Harga_Log` | Riwayat semua harga mingguan (untuk grafik tren nanti) | Script |
 | | `Sumber_Harga` | Pemetaan bahan → kode komoditas di Bapanas / Info Pangan Jakarta, faktor konversi, prioritas | Manual |
 | | `Log_Update` | Hasil tiap update: berapa diperbarui, ditahan, gagal | Script |
-| **DB Menu** | `Menu` | 125 menu + Nasi putih: jenis (U menu lengkap, L lauk, V sayur, N nasi), gaya masakan, waktu makan, alat, total menit, pakai nasi, aktif | Manual |
+| **DB Menu** | `Menu` | 186 menu + 40 varian + Nasi putih: jenis (U menu lengkap, L lauk, V sayur, N nasi), gaya masakan, waktu makan, alat, total menit, pakai nasi, aktif | Manual |
 | **DB Resep** | `Resep_Bahan` | Gram per porsi dewasa, dikelompokkan (Bumbu kuning (haluskan), Bumbu cemplung, dst.) + catatan potong | Manual |
 | | `Resep_Langkah` | Langkah berurutan dengan menit dan besar api | Manual |
+| | `Varian` | Menu turunan dari resep lain dengan bahan diganti, misalnya katsu ayam → fish katsu / beef katsu | Manual |
 
 Tag pada `Bahan`: M daging darat · R daging merah · P babi · F ikan · S udang/seafood · E telur · D susu · N kacang tanah · K kedelai · G gluten · L cair (ml).
 Untuk menonaktifkan bahan atau menu tanpa menghapus, isi `aktif` = 0.
@@ -81,3 +82,17 @@ Bila ikon lama sudah terpasang, hapus dulu lalu tambahkan lagi agar pengaturan b
 
 Setiap menu yang disusun tersimpan otomatis di HP (12 terakhir) dan muncul di halaman awal.
 Tombol **Bagikan rencana** membuat tautan berisi menu tersebut; dibuka di HP lain, menu yang sama langsung tampil dan ikut tersimpan.
+
+## Varian menu
+
+Satu baris di tab `Varian` membuat menu baru dari resep yang ada, tanpa menulis ulang resepnya.
+
+| Kolom | Contoh | Arti |
+|---|---|---|
+| `resep_id` | `katsu` | Resep dasar |
+| `varian_id`, `nama` | `katsu_ikan`, `Fish katsu (dori)` | Id dan nama menu baru |
+| `ganti` | `dada>dori` · `dada>sapi:110` · `+cumi:40` · `-telur` | Ganti bahan (gram tetap / gram baru), tambah bahan, hapus bahan; pisahkan dengan `;` |
+| `teks` | `dada ayam>fillet dori\|ayam>ikan` | Ganti kata di langkah & catatan, pisahkan dengan `\|` |
+| `menit` | `50` | Opsional, bila waktu masak berbeda |
+
+Perencana menghitung varian sebagai menu sendiri (harga dan kalori ikut bahan barunya), tetapi resep dasar dan variannya tidak akan muncul lebih dari 2 kali dalam seminggu.

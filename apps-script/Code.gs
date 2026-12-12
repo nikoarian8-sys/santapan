@@ -4,7 +4,7 @@
  * Tiga database di Google Sheets:
  *   1. DB Harga : Bahan, Harga_Terkini, Harga_Log, Sumber_Harga, Log_Update
  *   2. DB Menu  : Menu
- *   3. DB Resep : Resep_Bahan, Resep_Langkah
+ *   3. DB Resep : Resep_Bahan, Resep_Langkah, Varian
  *
  * Fungsi yang dijalankan manual (sekali):
  *   setupDatabases()      -> membuat 3 Sheet dari data/seed.json, menyimpan ID-nya
@@ -39,7 +39,8 @@ const SCHEMA = {
     title: 'Santapan - DB Resep',
     tabs: {
       Resep_Bahan: ['resep_id', 'urut', 'kelompok', 'bahan_id', 'gram_per_porsi', 'catatan', 'opsional'],
-      Resep_Langkah: ['resep_id', 'urut', 'langkah', 'menit', 'api']
+      Resep_Langkah: ['resep_id', 'urut', 'langkah', 'menit', 'api'],
+      Varian: ['resep_id', 'varian_id', 'nama', 'ganti', 'teks', 'menit', 'catatan', 'aktif']
     }
   }
 };
@@ -63,7 +64,8 @@ function setupDatabases() {
     Log_Update: [],
     Menu: seed.menu,
     Resep_Bahan: seed.resep_bahan,
-    Resep_Langkah: seed.resep_langkah
+    Resep_Langkah: seed.resep_langkah,
+    Varian: seed.varian || []
   };
 
   let folder = null;
@@ -127,6 +129,7 @@ function syncFromSeed() {
   writeTable_(m.getSheetByName('Menu') || m.insertSheet('Menu'), SCHEMA.DB_MENU.tabs.Menu, seed.menu);
   writeTable_(r.getSheetByName('Resep_Bahan') || r.insertSheet('Resep_Bahan'), SCHEMA.DB_RESEP.tabs.Resep_Bahan, seed.resep_bahan);
   writeTable_(r.getSheetByName('Resep_Langkah') || r.insertSheet('Resep_Langkah'), SCHEMA.DB_RESEP.tabs.Resep_Langkah, seed.resep_langkah);
+  writeTable_(r.getSheetByName('Varian') || r.insertSheet('Varian'), SCHEMA.DB_RESEP.tabs.Varian, seed.varian || []);
 
   const names = {}; seed.bahan.forEach(b => names[b.id] = b.nama);
   const added = {
@@ -272,7 +275,8 @@ function getDB_() {
     sumber_harga: readTable_(h.getSheetByName('Sumber_Harga')),
     menu: readTable_(m.getSheetByName('Menu')),
     resep_bahan: readTable_(r.getSheetByName('Resep_Bahan')),
-    resep_langkah: readTable_(r.getSheetByName('Resep_Langkah'))
+    resep_langkah: readTable_(r.getSheetByName('Resep_Langkah')),
+    varian: readTable_(r.getSheetByName('Varian'))
   };
   const txt = JSON.stringify(db), size = 90000, chunks = {};
   const count = Math.ceil(txt.length / size);
