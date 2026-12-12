@@ -154,8 +154,10 @@ input[type=range]{width:100%;accent-color:var(--pri);height:32px;margin:14px 0 2
 </style>
 <style>
 .home{text-align:center}.hlogo{display:block;width:min(240px,58%);height:auto;margin:4px auto 6px}
-.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:480px;margin:0 auto}.feats div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:18px;background:var(--sur);border:1.5px solid var(--line)}.feats b{font-size:14px;line-height:1.25}
-.feats div:nth-child(2) .av{background:var(--s2);color:#c4870f}.feats div:nth-child(3) .av{background:#fdeae5;color:var(--cab)}
+.hcta{display:inline-flex;align-items:center;gap:14px;margin:4px auto 0;padding:10px 10px 10px 30px;min-height:64px;border-radius:999px;background:var(--pri);color:#fff;font-family:Poppins,sans-serif;font-weight:700;font-size:19px;box-shadow:0 10px 26px #2f8a4f40;transition:transform .15s}.hcta:hover{background:var(--pri2)}.hcta:active{transform:scale(.97)}
+.hcta i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffffff2e}.hcta i svg{width:22px;height:22px;transform:scaleX(-1)}
+.hsec{display:block;margin:12px auto 0;color:var(--pri);font-weight:600;font-size:15px;padding:8px 14px}
+.feats{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin:24px auto 0;color:var(--mut);font-size:12.5px;white-space:nowrap;pointer-events:none;user-select:none}.feats span{display:inline-flex;align-items:center;gap:6px}.feats svg{width:15px;height:15px;color:var(--pri)}
 .plist{display:grid;gap:8px;max-width:480px;margin:0 auto;text-align:start}.pr{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:16px;padding:6px 6px 6px 10px;background:var(--sur)}
 .pr .op{flex:1;display:flex;gap:12px;align-items:center;min-height:52px;text-align:start}.pr b{display:block;font-size:15px}.pr small{color:var(--mut);font-size:13px}
 .pd{width:46px;height:46px;border-radius:12px;background:var(--s1);color:var(--pri);font-weight:800;font-size:12px;display:grid;place-items:center;text-align:center;line-height:1.1;flex:none}
@@ -592,10 +594,12 @@ const b64d=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').repl
 function shareLink(){const o=planObj();delete o.total;delete o.n;o.st.pan=[];return location.origin+location.pathname+'?p='+b64e(o)}
 const fmtD=t=>new Date(t).toLocaleDateString('id-ID',{day:'numeric',month:'short'});
 function home(){const feats=[['cart','Belanja praktis'],['book','Resep lengkap'],['wallet','Sesuai budget']],L=loadPlans();
- return`${top()}<main class="body home"><img src="assets/logo-full.png" class="hlogo" alt="Santapan meal planner"><h1 class="q" style="margin-top:6px">Makan enak, belanja hemat.</h1><p class="sub" style="max-width:440px;margin:8px auto 22px">Bingung masak apa? Ceritakan rencana kamu dan kami buatkan rencana masak seminggu yang sesuai budget dan selera.</p>
- <div class="feats">${feats.map(([i,t])=>`<div><span class="av">${ic(i)}</span><b>${t}</b></div>`).join('')}</div>
+ return`${top()}<main class="body home"><img src="assets/logo-full.png" class="hlogo" alt="Santapan meal planner"><h1 class="q" style="margin-top:6px">Makan enak, belanja hemat.</h1><p class="sub" style="max-width:440px;margin:8px auto 24px">Bingung masak apa? Ceritakan rencana kamu dan kami buatkan rencana masak seminggu yang sesuai budget dan selera.</p>
+ <button class="hcta" data-act="start">${L.length?'Susun menu baru':'Susun menu'}<i>${ic('back')}</i></button>
+ ${L.length?`<button class="hsec" data-act="openplan" data-v="${esc(L[0].id)}">Lanjutkan menu terakhir</button>`:''}
+ <div class="feats" aria-hidden="true">${feats.map(([i,t])=>`<span>${ic('check')}${t}</span>`).join('')}</div>
  ${L.length?`<h2 class="h3" style="text-align:start;max-width:480px;margin:28px auto 10px">Rencana tersimpan</h2><div class="plist">${L.map((p,i)=>`<div class="pr"><button class="op" data-act="openplan" data-v="${esc(p.id)}"><span class="pd">${pIso(migSt(p.st,p.t).start).getDate()}<br>${BLN[pIso(migSt(p.st,p.t).start).getMonth()]}</span><span><b>${i===0?'Menu terakhir · ':''}${rangeTxt(migSt(p.st,p.t))}</b><small>${p.n||''} kali masak · ${rp(p.total||0)}</small></span></button><button class="ib" data-act="delplan" data-v="${esc(p.id)}" aria-label="Hapus rencana ${fmtD(p.t)}">${ic('close')}</button></div>`).join('')}</div>`:''}
- </main><div class="cta">${L.length?`<button class="bs" data-act="openplan" data-v="${esc(L[0].id)}">Lanjutkan</button>`:''}<button class="bp" data-act="start">${L.length?'Buat menu baru':'Mulai susun menu'}</button></div>`}
+ </main>`}
 function wiz(){const n=step===7?st.pan.length:0;
  return`${top()}<main class="body">${S_[step]()}${err?`<p class="err">${esc(err)}</p>`:''}</main><div class="cta">${step<8?`<button class="bp" data-act="next">${step===7?(n?`Lanjut · ${n} dipilih`:'Lewati'):'Lanjut'}</button>`:`<button class="bp" data-act="make">Susun menu</button>`}</div>`}
 
