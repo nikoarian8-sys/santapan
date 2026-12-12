@@ -110,13 +110,19 @@ h1,h2,h3,p{margin:0}h1,h2{text-wrap:balance;line-height:1.12}
 .search input{flex:1;border:0;background:none;font-size:16px;outline:0;min-height:46px}
 </style>
 <style>
-.dates{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.dc{flex:none;width:62px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:1px;background:var(--sur)}
+.dates{display:flex;gap:8px;overflow-x:auto;padding:8px 8px 4px 0}.dc{flex:none;width:62px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:1px;background:var(--sur)}
 .dc span{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}.dc b{font-size:20px;font-weight:800}.dc small{font-size:11px;color:var(--mut)}
 .dc[aria-pressed=true]{border-color:var(--pri);background:var(--s1)}.dc[aria-pressed=true] b{color:var(--pri)}
 .seg3{margin:0 0 12px}.seg3 button{font-size:13.5px;padding:0 4px}
 .pr2{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.pn{width:76px;flex:none;font-weight:700;font-size:15px}.pn small{display:block;font-weight:500;color:var(--mut);font-size:12px}
 .pm{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.pm button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0;border-radius:12px;border:1.5px solid var(--line);font-size:11.5px;font-weight:600;color:var(--mut);background:var(--sur)}
 .pm i{width:14px;height:14px;border-radius:5px;opacity:.35}.pm button[aria-pressed=true]{border-color:var(--pri);background:var(--s1);color:var(--selink)}.pm button[aria-pressed=true] i{opacity:1}
+.tile,.ap,.dc{position:relative}
+.dc[aria-pressed=true]::after{content:"✓";position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--pri);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid var(--sur)}
+.tile[aria-pressed=true]::after,.ap[aria-pressed=true]::after{content:"✓";position:absolute;top:7px;right:7px;width:20px;height:20px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.chip[aria-pressed=true]::before{content:"✓";width:18px;height:18px;border-radius:50%;background:var(--pri);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;flex:none}
+.pm button{position:relative}.pm button[aria-pressed=true]::after{content:"✓";position:absolute;top:3px;right:4px;width:14px;height:14px;border-radius:50%;background:var(--pri);color:#fff;font-size:9px;font-weight:800;display:grid;place-items:center}
+.bsub{margin:14px 0 2px;padding:6px 12px;border-radius:999px;background:#fbe3ec;color:#9b2c55;font-size:13px;font-weight:700;display:inline-block}.mrb .art{opacity:.95}
 .kit{border-radius:24px;padding:14px;background:linear-gradient(#f4f7ef 0 64%,#f6ead0 64%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(max-width:420px){.kit{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ap{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px 10px;border-radius:18px;border:2px solid transparent;background:light-dark(#ffffffb8,#ffffff10);transition:box-shadow .2s,border-color .2s}
@@ -294,7 +300,9 @@ async function fetchDB(){
  if(!cached)DBERR='Database tidak bisa dimuat. Periksa koneksi lalu muat ulang halaman.'}
 
 const DAYS=['Sen','Sel','Rab','Kam','Jum','Sab','Min'],DAYF=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
-const MEALS=['b','l','d','s'],MEALN={b:'Sarapan',l:'Makan siang',d:'Makan malam',s:'Camilan'},W={b:.25,l:.35,d:.30,s:.10};
+const MEALS=['b','l','d','s'],MEALN={b:'Sarapan',l:'Makan siang',d:'Makan malam',s:'Camilan',f:'Buah',b1:'MPASI pagi',b2:'MPASI siang',b3:'MPASI sore',b4:'Selingan bayi',b5:'Selingan bayi'},W={b:.25,l:.35,d:.30,s:.10,f:.05,b1:.05,b2:.05,b3:.05,b4:.03,b5:.03};
+const ISB=m=>/^b\d$/.test(m);
+const BSTAGE={b6:{n:'6–8 bulan',k:0.6,m:['b1','b2','b4'],tx:'Saring atau lumat (puree), mulai 2–3 sendok makan lalu naik bertahap sampai ½ mangkuk 250 ml.'},b9:{n:'9–11 bulan',k:1,m:['b1','b2','b3','b4'],tx:'Cincang halus sampai kasar, mulai finger food; ½–¾ mangkuk 250 ml.'},b12:{n:'12–23 bulan',k:1.4,m:['b1','b2','b3','b4','b5'],tx:'Makanan keluarga yang dipotong kecil; ¾–1 mangkuk 250 ml.'}};
 const EQ=[['r','Rice cooker'],['o','Oven'],['a','Air fryer'],['s','Kukusan / dandang'],['m','Microwave'],['b','Blender']];
 const uk=r=>r.base||r.id;
 const DIETS=[['halal','Halal','PA'],['veg','Vegetarian','MFS'],['vegan','Vegan','MFSED'],['pesca','Pescatarian','M'],['nored','Tanpa daging merah','R'],['low','Rendah karbo','']];
@@ -329,7 +337,7 @@ function migSt(o,t){o=Object.assign(DEF(),o);if(!o.wk||!o.wk.kerja)o.wk={kerja:[
   o.start=iso(mon);o.len=7;o.pat=dy.every(x=>x)?'same':'day';if(o.pat==='day')dy.forEach((on,i)=>{o.per[iso(addD(mon,i))]=on?m.slice():[0,0,0,0]})}
  return o}
 function fixStart(){if(!st.start||pIso(st.start)<today0())st.start=defStart()}
-const DEF=()=>({ad:2,ki:1,start:'',len:7,pat:'same',same:[1,1,1,0],wk:{kerja:[1,1,1,0],libur:[1,1,1,0]},per:{},meals:[1,1,1,0],days:[1,1,1,1,1,1,1],grid:DAYS.map(()=>[1,1,1,0]),eq:['r'],diet:[],alg:[],cu:[],kcal:0,dis:[],pan:[],bud:1000000});
+const DEF=()=>({ad:2,ki:1,bayi:0,btahap:'b9',fruit:1,start:'',len:7,pat:'same',same:[1,1,1,0],wk:{kerja:[1,1,1,0],libur:[1,1,1,0]},per:{},meals:[1,1,1,0],days:[1,1,1,1,1,1,1],grid:DAYS.map(()=>[1,1,1,0]),eq:['r'],diet:[],alg:[],cu:[],kcal:0,dis:[],pan:[],bud:1000000});
 let st=DEF(),seed=Date.now()%1e6,view='home',step=0,R=null,err='';
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.st){st=Object.assign(DEF(),j.st);if(j.seed)seed=j.seed}}catch(e){}
 st=migSt(st,Date.now());fixStart();
@@ -352,7 +360,7 @@ function rules(){
   const drop=[];for(const l of r.lines){if(bad(l.id)){if(l.opt)drop.push(l);else return null}}
   let rr=r;if(drop.length){const lines=r.lines.filter(l=>!drop.includes(l)),ing={};lines.forEach(l=>ing[l.id]=(ing[l.id]||0)+l.g);rr=Object.assign({},r,{lines,ing,drop:[...new Set(drop.map(l=>ING[l.id].n))]})}
   let carb=0;for(const id in rr.ing)if(ING[id].c==='K')carb+=rr.ing[id];
-  return low&&carb>45?null:rr};
+  return low&&carb>45&&rr.kind!=='B'?null:rr};
  return{ok:r=>!!adapt(r),adapt,low,pan}}
 
 function pools(c,notes){
@@ -362,6 +370,8 @@ function pools(c,notes){
   if(m==='l'||m==='d'){const L=A.filter(r=>r.kind==='L'&&(!strict||has(r))),V=A.filter(r=>r.kind==='V');
    L.forEach(l=>{if(!V.length)o.push({key:l.id,parts:[l],rice:l.rice&&!c.low});V.forEach(v=>o.push({key:l.id+'+'+v.id,parts:[l,v],rice:l.rice&&!c.low}))})}
   return o};
+ P.f=A.filter(r=>r.kind==='U'&&r.me.includes('f')).map(r=>({key:r.id,parts:[r],rice:false}));
+ const stg=st.btahap||'b9';['b1','b2','b3'].forEach(m=>P[m]=A.filter(r=>r.kind==='B'&&r.me.includes('m')&&r.cu.includes(stg)).map(r=>({key:r.id,parts:[r],rice:false})));['b4','b5'].forEach(m=>P[m]=A.filter(r=>r.kind==='B'&&r.me.includes('s')&&r.cu.includes(stg)).map(r=>({key:r.id,parts:[r],rice:false})));
  MEALS.forEach(m=>{let o=mk(m,true);if(cu.size&&o.length<4){o=mk(m,false);if(o.length)notes.push(`Pilihan ${MEALN[m].toLowerCase()} dengan gaya masakan yang dipilih terlalu sedikit, jadi gaya lain ikut dipakai.`)}P[m]=o});
  return P}
 
@@ -372,8 +382,10 @@ const prot=o=>{let b=null,g=0;o.parts.forEach(r=>{for(const id in r.ing){const i
 function makeS(){
  const notes=[],c=rules(),pool=pools(c,notes),P=st.ad+0.6*st.ki,rnd=mulberry(seed);
  const slots=[];st.grid.forEach((row,di)=>MEALS.forEach((m,mi)=>{if(row[mi])slots.push({di,m})}));
+ if(st.fruit)st.grid.forEach((row,di)=>slots.push({di,m:'f',mul:P}));
+ if(st.bayi>0){const bs=BSTAGE[st.btahap||'b9'];st.grid.forEach((row,di)=>bs.m.forEach(m=>slots.push({di,m,mul:st.bayi*bs.k})))}
  const SW=slots.reduce((a,s)=>a+W[s.m],0);
- slots.forEach(s=>{const dayW=slots.filter(x=>x.di===s.di).reduce((a,x)=>a+W[x.m],0);s.share=st.kcal?st.kcal*W[s.m]/dayW:0;s.tpp=st.bud*W[s.m]/SW/P});
+ slots.forEach(s=>{const ad=MEALS.includes(s.m),dayW=slots.filter(x=>x.di===s.di&&MEALS.includes(x.m)).reduce((a,x)=>a+W[x.m],0);s.share=st.kcal&&ad&&dayW?st.kcal*W[s.m]/dayW:0;s.tpp=st.bud*W[s.m]/SW/(s.mul||P)});
  const S={c,pool,P,rnd,slots,need:{},used:{},notes};return S}
 function build(){const S=makeS(),slots=S.slots,notes=S.notes;
  slots.forEach(sl=>{const o=best(S,sl);if(o)put(S,sl,o);else sl.o=null});
@@ -383,22 +395,25 @@ function build(){const S=makeS(),slots=S.slots,notes=S.notes;
 
 const bc=(S,id,g)=>{if(g<=1e-6||S.c.pan.has(id))return 0;const i=ING[id];return Math.ceil(g/i.st-1e-9)*i.st*i.p/1000};
 const total=S=>{let t=0;for(const id in S.need)t+=bc(S,id,S.need[id]);return t};
-const marg=(S,ing)=>{let t=0;for(const id in ing){const n=S.need[id]||0;t+=bc(S,id,n+ing[id]*S.P)-bc(S,id,n)}return t};
+const marg=(S,ing,mul)=>{mul=mul||S.P;let t=0;for(const id in ing){const n=S.need[id]||0;t+=bc(S,id,n+ing[id]*mul)-bc(S,id,n)}return t};
 const riceFor=(o,sl)=>{if(!o.rice)return 0;if(!st.kcal)return 70;const k=kcalOf(oIng(o,0));return Math.min(110,Math.max(40,Math.round((sl.share-k)/3.57/5)*5))};
-const lim=r=>r.kind==='V'?3:2;
-function put(S,sl,o){sl.o=o;sl.rg=riceFor(o,sl);sl.ing=oIng(o,sl.rg);for(const id in sl.ing)S.need[id]=(S.need[id]||0)+sl.ing[id]*S.P;o.parts.forEach(r=>S.used[uk(r)]=(S.used[uk(r)]||0)+1)}
-function take(S,sl){if(!sl.o)return;for(const id in sl.ing)S.need[id]-=sl.ing[id]*S.P;sl.o.parts.forEach(r=>S.used[uk(r)]--)}
+const lim=r=>r.kind==='V'||r.kind==='B'?3:2;
+function put(S,sl,o){sl.o=o;sl.rg=riceFor(o,sl);sl.ing=oIng(o,sl.rg);for(const id in sl.ing)S.need[id]=(S.need[id]||0)+sl.ing[id]*(sl.mul||S.P);o.parts.forEach(r=>S.used[uk(r)]=(S.used[uk(r)]||0)+1)}
+function take(S,sl){if(!sl.o)return;for(const id in sl.ing)S.need[id]-=sl.ing[id]*(sl.mul||S.P);sl.o.parts.forEach(r=>S.used[uk(r)]--)}
 function scoreAll(S,sl){
  const near=new Set(),dp=new Set();
  S.slots.forEach(x=>{if(x===sl||!x.o)return;if(Math.abs(x.di-sl.di)<=1)x.o.parts.forEach(r=>near.add(uk(r)));if(x.di===sl.di){const p=prot(x.o);if(p)dp.add(p)}});
- const cp=new Set(st.cu);
- return S.pool[sl.m].map(o=>{
-  const rg=riceFor(o,sl),ing=oIng(o,rg),pp=marg(S,ing)/S.P;let s=-1.6*pp/Math.max(sl.tpp,500);
+ const cp=new Set(st.cu),mul=sl.mul||S.P,fam=new Set();
+ if(ISB(sl.m))S.slots.forEach(x=>{if(x.o&&x.di===sl.di&&!ISB(x.m))for(const id in x.ing)if(!STAPLE.includes(id))fam.add(id)});
+ return (S.pool[sl.m]||[]).map(o=>{
+  const rg=riceFor(o,sl),ing=oIng(o,rg),pp=marg(S,ing,mul)/mul;let s=-1.6*pp/Math.max(sl.tpp,500);
   let ph=0;for(const id in ing)if(S.c.pan.has(id)&&!STAPLE.includes(id))ph++;s+=0.6*Math.min(ph,3);
   o.parts.forEach(r=>{const u=S.used[uk(r)]||0;s-=u*2.2;if(u>=lim(r))s-=6;if(near.has(uk(r)))s-=2.5});
   const p=prot(o);if(p&&dp.has(p))s-=1.2;
   if(o.parts.length===2&&o.parts[0].cu.some(c=>o.parts[1].cu.includes(c)))s+=0.6;
-  if(cp.size&&o.parts.some(r=>r.cu.some(c=>cp.has(c))))s+=0.8;
+  if(cp.size&&MEALS.includes(sl.m)&&o.parts.some(r=>r.cu.some(c=>cp.has(c))))s+=0.8;
+  if(fam.size){let sh=0;for(const id in ing)if(fam.has(id))sh++;s+=0.6*Math.min(sh,3)}
+  if(ISB(sl.m)&&['b1','b2','b3'].includes(sl.m)&&!st.diet.some(d=>d==='veg'||d==='vegan')&&!Object.keys(ing).some(id=>/[MFSE]/.test(ING[id].t)))s-=4;
   if(st.kcal&&sl.share){s-=1.5*Math.abs(kcalOf(ing)-sl.share)/sl.share}
   return{o,s:s+S.rnd()*0.9}})}
 function best(S,sl){let b=null;scoreAll(S,sl).forEach(x=>{if(!b||x.s>b.s)b=x});return b&&b.o}
@@ -406,7 +421,7 @@ function fixBudget(S){
  for(let g=0;g<90;g++){
   const cur=total(S);if(cur<=st.bud)break;let bst=null;
   S.slots.forEach((sl,i)=>{if(!sl.o)return;const keep=sl.o;take(S,sl);const base=total(S);
-   S.pool[sl.m].forEach(o=>{if(o.key===keep.key||o.parts.some(r=>(S.used[uk(r)]||0)>=lim(r)))return;const sav=cur-(base+marg(S,oIng(o,riceFor(o,sl))));if(!bst||sav>bst.sav)bst={i,o,sav}});
+   (S.pool[sl.m]||[]).forEach(o=>{if(o.key===keep.key||o.parts.some(r=>(S.used[uk(r)]||0)>=lim(r)))return;const sav=cur-(base+marg(S,oIng(o,riceFor(o,sl)),sl.mul));if(!bst||sav>bst.sav)bst={i,o,sav}});
    put(S,sl,keep)});
   if(!bst||bst.sav<=0.5)break;const sl=S.slots[bst.i];take(S,sl);put(S,sl,bst.o)}
  if(total(S)>st.bud)S.notes.push(`Dengan batasan yang dipilih, menu termurah yang bisa disusun masih ${rp(total(S))}, di atas budget ${rp(st.bud)}. Coba tambah budget, kurangi waktu makan, atau isi stok dapur.`)}
@@ -480,7 +495,7 @@ function dishArt(parts,rice){
 const DIET_UI=[['', 'Tanpa batasan','Semua boleh','none'],['halal','Halal','Tanpa babi','halal'],['veg','Vegetarian','Tanpa daging & ikan','veg'],['vegan','Vegan','Hanya nabati','vegan'],['pesca','Pescatarian','Ikan ya, daging tidak','pesca'],['nored','Tanpa daging merah','Tanpa sapi & babi','nored'],['low','Rendah karbo','Tanpa nasi, sedikit tepung','low']];
 const ALG_UI=[['E','Telur','telur'],['D','Susu & keju','susu'],['N','Kacang tanah','kacang'],['K','Kedelai','tahu'],['G','Gluten','tepung'],['F','Ikan','kembung'],['S','Udang & seafood','udang']];
 const CU_UI={indo:['aygoreng','Ayam goreng, sop, pecel'],padang:['rendang','Rendang, gulai, balado'],jateng:['gudeg','Gudeg, krecek, garang asem'],jatim:['rawon','Rawon, soto Lamongan, tahu tek'],sunda:['pepes','Pepes, sayur asem, karedok'],manado:['ayrica','Rica-rica, woku, klappertaart'],makassar:['konro','Konro, coto, pallubasa'],chindo:['capcay','Capcay, fuyunghai, cumi'],jajanan:['siomay','Siomay, martabak, risol'],western:['burger','Burger, fish & chips, steak'],italia:['carbonara','Carbonara, risotto, tiramisu'],jepang:['ramenshoyu','Ramen, katsu, kare'],korea:['tteokbokki','Tteokbokki, bibimbap, pajeon'],thai:['tomyum','Tom yum, pad thai, kra pao'],sehat:['salad','Kukus, panggang, salad']};
-const MEAL_UI={b:['Sarapan','Cepat & boleh diulang','#f6d9a8'],l:['Makan siang','Lauk + sayur + nasi','#c6dd92'],d:['Makan malam','Menu utama keluarga','#f2ab72'],s:['Camilan','Opsional, sore hari','#f2bcb3']};
+const MEAL_UI={f:['Buah','Cuci mulut','#f4b8c0'],b1:['MPASI pagi','','#f9d2e0'],b2:['MPASI siang','','#f9d2e0'],b3:['MPASI sore','','#f9d2e0'],b4:['Selingan bayi','','#fbe3ec'],b5:['Selingan bayi','','#fbe3ec'],b:['Sarapan','Cepat & boleh diulang','#f6d9a8'],l:['Makan siang','Lauk + sayur + nasi','#c6dd92'],d:['Makan malam','Menu utama keluarga','#f2ab72'],s:['Camilan','Opsional, sore hari','#f2bcb3']};
 const EQ_UI=[['k','Kompor'],['r','Rice cooker'],['o','Oven'],['a','Air fryer'],['s','Kukusan'],['m','Microwave'],['b','Blender']];
 const DISQ=[['Cabai / pedas',['cmk','cmb','crw']],['Jeroan',['ati']],['Terong',['terong']],['Tauge',['tauge']],['Santan',['santan']],['Daging sapi',['sapi','sapig']],['Ikan',['lele','nila','kembung','tongkol','teri']],['Udang & cumi',['udang','cumi']],['Kol',['kol']],['Bawang bombay',['bombay']],['Brokoli',['brokoli']],['Jamur',['jamur']],['Seledri',['seledri']],['Kangkung',['kangkung']],['Tahu',['tahu']],['Tempe',['tempe']],['Kelapa',['kelapa']],['Terasi',['terasi']],['Kacang',['kacang']],['Nangka',['nangka']]];
 const PF=[['','Semua'],['S B R','Segar'],['D I','Daging & ikan'],['T N','Telur, tahu & susu'],['K P','Sembako & bumbu']];
@@ -500,8 +515,9 @@ function top(){
 
 const S_=[
  ()=>`<h1 class="q">Siapa saja yang makan?</h1><p class="sub">Setiap menu otomatis disesuaikan dengan jumlah orang di rumah.</p>
-  <div class="list">${[['ad','Dewasa','Porsi penuh','person'],['ki','Anak','Sekitar 0,6 porsi','kid']].map(([k,l,s,i])=>`<div class="opt"><span class="av">${ic(i)}</span><span><b>${l}</b><small>${s}</small></span><span class="stp"><button data-act="inc" data-k="${k}" data-v="-1" aria-label="Kurangi ${l}">−</button><output>${st[k]}</output><button class="plus" data-act="inc" data-k="${k}" data-v="1" aria-label="Tambah ${l}">+</button></span></div>`).join('')}</div>
-  <div class="sumrow"><span>Porsi per masak</span><b>${fmtN(P0())}</b></div>`,
+  <div class="list">${[['ad','Dewasa','Porsi penuh','person'],['ki','Anak','Sekitar 0,6 porsi','kid'],['bayi','Bayi (MPASI)','6–23 bulan, menu sendiri','kid']].map(([k,l,s,i])=>`<div class="opt"><span class="av">${ic(i)}</span><span><b>${l}</b><small>${s}</small></span><span class="stp"><button data-act="inc" data-k="${k}" data-v="-1" aria-label="Kurangi ${l}">−</button><output>${st[k]}</output><button class="plus" data-act="inc" data-k="${k}" data-v="1" aria-label="Tambah ${l}">+</button></span></div>`).join('')}</div>
+  ${st.bayi?`<p class="lab" style="margin-top:16px">Usia bayi</p><div class="chips">${Object.entries(BSTAGE).map(([k,v])=>`<button class="chip np" data-act="btahap" data-v="${k}" ${pressed(st.btahap===k)}>${v.n}</button>`).join('')}</div><p class="cap" style="text-align:start;margin-top:8px">${BSTAGE[st.btahap].tx} Menu MPASI dibuat terpisah, tetapi bahannya diusahakan sama dengan masakan keluarga hari itu.</p>`:''}
+  <div class="sumrow"><span>Porsi per masak</span><b>${fmtN(P0())}${st.bayi?` <small style="font-size:13px;color:var(--mut)">+ MPASI</small>`:''}</b></div>`,
  ()=>{const t0=today0(),sd=pIso(st.start||defStart()),ts=toSun(sd);
   const mrow=(key,arr,label,sub)=>`<div class="pr2"><div class="pn">${label}${sub?`<small>${sub}</small>`:''}</div><div class="pm">${MEALS.map((m,j)=>`<button data-act="pm" data-g="${key}" data-j="${j}" ${pressed(arr[j])}><i style="background:${MEAL_UI[m][2]}"></i>${['Sarapan','Siang','Malam','Camilan'][j]}</button>`).join('')}</div></div>`;
   let body='';
@@ -512,7 +528,7 @@ const S_=[
   <p class="lab">Mulai dari</p><div class="dates">${Array.from({length:7},(_,i)=>{const d=addD(t0,i);return`<button class="dc" data-act="sdate" data-v="${iso(d)}" ${pressed(iso(d)===st.start)}><span>${i===0?'Hari ini':i===1?'Besok':HR[d.getDay()]}</span><b>${d.getDate()}</b><small>${BLN[d.getMonth()]}</small></button>`}).join('')}</div>
   <p class="lab" style="margin-top:16px">Berapa lama</p><div class="chips">${[[3,'3 hari'],[ts,`Sampai Minggu (${ts} hari)`],[7,'7 hari'],[14,'2 minggu']].filter((x,i)=>i===1||x[0]!==ts).map(([n,t])=>`<button class="chip np" data-act="slen" data-v="${n}" ${pressed(st.len===n)}>${t}</button>`).join('')}</div>
   <p class="cap" style="text-align:start;margin:10px 0 0">${dFull(datesOf(st)[0])} – ${dFull(datesOf(st)[st.len-1])}</p>
-  <h2 class="h3">Pola makan</h2><div class="seg seg3" role="group" aria-label="Pola makan">${[['same','Sama tiap hari'],['wk','Kerja / libur'],['day','Atur per hari']].map(([v,l])=>`<button data-act="pat" data-v="${v}" ${pressed(st.pat===v)}>${l}</button>`).join('')}</div>${body}`},
+  <h2 class="h3">Pola makan</h2><div class="seg seg3" role="group" aria-label="Pola makan">${[['same','Sama tiap hari'],['wk','Kerja / libur'],['day','Atur per hari']].map(([v,l])=>`<button data-act="pat" data-v="${v}" ${pressed(st.pat===v)}>${l}</button>`).join('')}</div>${body}<button class="opt" style="margin-top:14px" data-act="fruit" ${pressed(st.fruit)}><span class="sw" style="background:#f4b8c0"></span><span><b>Buah setiap hari</b><small>Cuci mulut untuk seluruh keluarga</small></span><span class="tick">${ic('check')}</span></button>`},
  ()=>`<h1 class="q">Apa saja yang ada di dapur?</h1><p class="sub">Ketuk alat yang kamu punya. Kami hanya menyarankan resep yang bisa dimasak.</p>
   <div class="kit">${EQ_UI.map(([k,l])=>k==='k'?`<button class="ap" aria-pressed="true" disabled>${appArt(k)}<span>${l}</span></button>`:`<button class="ap" data-act="tog" data-k="eq" data-v="${k}" ${pressed(st.eq.includes(k))}>${appArt(k)}<span>${l}</span></button>`).join('')}</div>
   <p class="cap">Kompor selalu dianggap ada. Tanpa oven, menu panggang tidak disarankan.</p>`,
@@ -529,14 +545,17 @@ const S_=[
   return`<h1 class="q">Ada yang tidak disukai?</h1><p class="sub">Menu yang memakai bahan ini tidak akan muncul.</p>
   <div class="search">${ic('search')}<input id="dq" placeholder="Cari bahan atau masakan…" value="${esc(dq)}" autocomplete="off"></div>
   ${dq?`<div class="chips" style="margin-bottom:16px">${res.map(i=>`<button class="chip" data-act="dis1" data-v="${i.id}" ${pressed(has(st.dis,i.id))}>${tok(i.id)}${esc(i.n)}</button>`).join('')}<button class="chip np" data-act="disT">+ Tambah “${esc(dq)}”</button></div>`:''}
-  <div class="chips">${DISQ.map(([l,ids],i)=>`<button class="chip" data-act="disq" data-i="${i}" ${pressed(ids.every(id=>has(st.dis,id)))}>${tok(ids[0])}${l}</button>`).join('')}
-  ${st.dis.filter(x=>x.id&&!DISQ.some(q=>q[1].includes(x.id))).map(x=>`<button class="chip" data-act="dis1" data-v="${x.id}" aria-pressed="true">${tok(x.id)}${esc(ING[x.id].n)}</button>`).join('')}
-  ${free.map(x=>`<button class="chip np" data-act="disRm" data-v="${esc(x.t)}" aria-pressed="true">${esc(x.t)} ×</button>`).join('')}</div>`},
+  ${(()=>{const qs=DISQ.map((q,i)=>[q,i]),on=([q])=>q[1].every(id=>has(st.dis,id));
+   const chipQ=([[l,ids],i])=>`<button class="chip" data-act="disq" data-i="${i}" ${pressed(on([[l,ids]]))}>${tok(ids[0])}${l}</button>`;
+   const extra=st.dis.filter(x=>x.id&&!DISQ.some(q=>q[1].includes(x.id))).map(x=>`<button class="chip" data-act="dis1" data-v="${x.id}" aria-pressed="true">${tok(x.id)}${esc(ING[x.id].n)}</button>`).join('')+free.map(x=>`<button class="chip np" data-act="disRm" data-v="${esc(x.t)}" aria-pressed="true">${esc(x.t)} ×</button>`).join('');
+   const sel=qs.filter(on).map(chipQ).join('')+extra,rest=qs.filter(x=>!on(x)).map(chipQ).join('');
+   return`${sel?`<p class="lab">Dipilih</p><div class="chips" style="margin-bottom:18px">${sel}</div><p class="lab">Pilihan lain</p>`:''}<div class="chips">${rest}</div>`})()}`},
  ()=>{const cats=pf?pf.split(' '):null,list=Object.values(ING).filter(i=>(!cats||cats.includes(i.c))&&(!pq||i.n.toLowerCase().includes(pq.toLowerCase())));
   return`<h1 class="q">Apa yang sudah ada di rumah?</h1><p class="sub">Tidak masuk daftar belanja, dan menu yang memakainya diutamakan.</p>
   <div class="search">${ic('search')}<input id="pq" placeholder="Cari bahan…" value="${esc(pq)}" autocomplete="off"></div>
   <div class="pills">${PF.map(([v,l])=>`<button data-act="pf" data-v="${v}" ${pressed(pf===v)}>${l}</button>`).join('')}<button data-act="staples" aria-pressed="false">+ Bumbu dasar</button></div>
-  <div class="pg">${list.map(i=>`<button class="pt" data-act="pan" data-v="${i.id}" ${pressed(has(st.pan,i.id))}>${tok(i.id)}<small>${esc(i.n)}</small></button>`).join('')||'<p class="cap">Tidak ada bahan yang cocok.</p>'}</div>`},
+  ${(()=>{const tile=i=>`<button class="pt" data-act="pan" data-v="${i.id}" ${pressed(has(st.pan,i.id))}>${tok(i.id)}<small>${esc(i.n)}</small></button>`;const sel=st.pan.filter(x=>x.id&&ING[x.id]).map(x=>ING[x.id]),rest=list.filter(i=>!has(st.pan,i.id));
+  return`${sel.length?`<p class="lab">Sudah ada · ${sel.length}</p><div class="pg" style="margin-bottom:18px">${sel.map(tile).join('')}</div><p class="lab">Tambah lagi</p>`:''}<div class="pg">${rest.map(tile).join('')||'<p class="cap">Tidak ada bahan yang cocok.</p>'}</div>`})()}`},
  ()=>{syncGrid();const n=st.grid.flat().filter(x=>x).length,ok=minC!=null,room=ok?st.bud-minC:0;
   return`<h1 class="q">Budget belanja ${st.len===7?'seminggu':st.len+' hari'}</h1><p class="sub">${st.ad} dewasa${st.ki?` · ${st.ki} anak`:''} · ${rangeTxt(st)} · ${n} kali masak</p>
   <label for="bud" class="cap" style="display:block">ketuk angka untuk mengetik</label><input id="bud" class="money" inputmode="numeric" value="Rp${st.bud.toLocaleString('id-ID')}">
@@ -576,19 +595,19 @@ function gen(k){const veg=['tomat','wortel','cmk','brokoli','pisang','jagung','t
 const optCost=sl=>Object.entries(sl.ing).reduce((s,[id,g])=>s+(R.c.pan.has(id)?0:g*ING[id].p/1000),0);
 function plan(){
  const t=total(R),over=t>st.bud,items=Object.entries(R.need).filter(([id,g])=>g>.5&&!R.c.pan.has(id)).length;
- const days=[...new Set(R.slots.map(s=>s.di))];let kk=0;R.slots.forEach(s=>{if(s.o)kk+=kcalOf(s.ing)});
+ const days=[...new Set(R.slots.map(s=>s.di))];let kk=0;R.slots.forEach(s=>{if(s.o&&!ISB(s.m))kk+=kcalOf(s.ing)});const nb=R.slots.filter(s=>s.o&&ISB(s.m)).length;
  const head=`<h1 class="q">Menu ${rangeTxt(st)} siap!</h1>
  <div class="hero2"><div class="cardb"><span class="lbl">Belanja dari budget ${rp(st.bud)}</span><div class="amt">${rp(t)}</div><div class="bar"><i class="${over?'over':''}" style="width:${Math.min(100,t/st.bud*100)}%"></i></div><span class="badge ${over?'over':''}">${over?`lebih ${rp(t-st.bud)}`:`hemat ${rp(st.bud-t)}`}</span></div>
  <button class="cardb gl" data-act="tab" data-v="shop">${ic('cart')}<b>Daftar belanja</b><span class="lbl">${items} bahan · siap kirim WA</span></button></div>
- <div class="facts"><span>${R.slots.filter(s=>s.o).length}× masak</span><span>${fmtN(R.P)} porsi/masak</span><span>±${Math.round(kk/Math.max(1,days.length)).toLocaleString('id-ID')} kkal/dewasa/hari</span></div>
+ <div class="facts"><span>${R.slots.filter(s=>s.o&&MEALS.includes(s.m)).length}× masak</span>${nb?`<span>${nb} menu MPASI</span>`:''}<span>${fmtN(R.P)} porsi/masak</span><span>±${Math.round(kk/Math.max(1,days.length)).toLocaleString('id-ID')} kkal/dewasa/hari</span></div>
  <div class="pacts"><button data-act="share">${ic('share')}Bagikan rencana</button><span id="shmsg" class="mini" aria-live="polite" style="align-self:center"></span></div>${[...new Set(R.notes)].map(n=>`<p class="note">${esc(n)}</p>`).join('')}
  <div class="seg" role="group" aria-label="Tampilan"><button data-act="tab" data-v="plan" ${pressed(view==='plan')}>Menu</button><button data-act="tab" data-v="shop" ${pressed(view==='shop')}>Belanja</button></div>`;
  if(view==='shop')return`${top()}<main class="body"><h1 class="q">Daftar belanja</h1><div class="seg" role="group" aria-label="Tampilan"><button data-act="tab" data-v="plan" aria-pressed="false">Menu</button><button data-act="tab" data-v="shop" aria-pressed="true">Belanja</button></div>${shop()}</main><div class="cta"><button class="bp" data-act="copy">${ic('copy','').replace('<svg','<svg style="width:20px;height:20px;vertical-align:-4px;margin-right:6px"')}Salin untuk WhatsApp</button></div>`;
  const PD=datesOf(st);const rows=PD.map((dd,di)=>{const x=R.slots.map((s,i)=>[s,i]).filter(([s])=>s.di===di);if(!x.length)return'';
-  const dc=x.reduce((a,[s])=>a+(s.o?optCost(s)*R.P:0),0);
-  return`<h2 class="dayh">${dFull(dd)}<small>${rp(dc)}</small></h2>`+x.map(([s,i])=>{const ml=MEAL_UI[s.m][0];
-   if(!s.o)return`<div class="mr"><span class="mt">${ml} · tidak ada menu yang cocok</span></div>`;
-   const [a,b]=s.o.parts;return`<div class="mr"><button class="op" data-act="open" data-i="${i}">${dishArt(s.o.parts,s.o.rice)}<span style="min-width:0"><span class="ml">${ml}</span><span class="nm" style="display:block">${esc(a.n)}${b?` <small>+ ${esc(b.n)}</small>`:''}</span><span class="mt" style="display:block">${Math.max(...s.o.parts.map(r=>r.min))} mnt · ${Math.round(kcalOf(s.ing))} kkal · ${rp(optCost(s))}/porsi</span></span></button>
+  const dc=x.reduce((a,[s])=>a+(s.o?optCost(s)*(s.mul||R.P):0),0);let bh=false;
+  return`<h2 class="dayh">${dFull(dd)}<small>${rp(dc)}</small></h2>`+x.map(([s,i])=>{const ml=MEAL_UI[s.m][0],bb=ISB(s.m),bk=bb?BSTAGE[st.btahap||'b9'].k:1,hd=bb&&!bh?(bh=true,`<p class="bsub">Menu MPASI · ${BSTAGE[st.btahap||'b9'].n}</p>`):'';
+   if(!s.o)return hd+`<div class="mr"><span class="mt">${ml} · tidak ada menu yang cocok</span></div>`;
+   const [a,b]=s.o.parts;return hd+`<div class="mr${bb?' mrb':''}"><button class="op" data-act="open" data-i="${i}">${dishArt(s.o.parts,s.o.rice)}<span style="min-width:0"><span class="ml">${ml}</span><span class="nm" style="display:block">${esc(a.n)}${b?` <small>+ ${esc(b.n)}</small>`:''}</span><span class="mt" style="display:block">${Math.max(...s.o.parts.map(r=>r.min))} mnt · ${Math.round(kcalOf(s.ing)*bk)} kkal · ${rp(optCost(s)*bk)}/porsi</span></span></button>
    <button class="swb" data-act="swap" data-i="${i}" aria-label="Ganti ${ml} ${dFull(dd)}">${ic('swap')}Ganti</button></div>`}).join('')}).join('');
  return`${top()}<main class="body">${head}${rows}</main><div class="cta"><button class="bs" data-act="reroll" aria-label="Acak ulang menu">${ic('shuffle','').replace('<svg','<svg style="width:22px;height:22px;vertical-align:-5px"')}</button><button class="bp" data-act="tab" data-v="shop">Lihat daftar belanja</button></div>`}
 
@@ -606,8 +625,8 @@ function shop(){
 
 function comps(s){const c=s.o.parts.map(r=>({r,f:1}));if(s.o.rice&&NASI&&s.rg)c.push({r:NASI,f:s.rg/(NASI.ing.beras||70)});return c}
 const dot=t=>/[.!?]$/.test(t)?t:t+'.';
-function sheetHTML(){const s=R.slots[sheet];if(!s||!s.o)return'';const [a,b]=s.o.parts,n=sv||Math.round(R.P);
- const q=(id,g)=>fmtQ(id,Math.max(1,Math.round(g*n))),C=comps(s),multi=C.length>1,t=Math.max(...C.map(c=>c.r.min));
+function sheetHTML(){const s=R.slots[sheet];if(!s||!s.o)return'';const [a,b]=s.o.parts,bb=ISB(s.m),bst=BSTAGE[st.btahap||'b9'],bk=bb?bst.k:1,n=sv||(bb?Math.max(1,st.bayi):Math.round(R.P));
+ const q=(id,g)=>fmtQ(id,Math.max(1,Math.round(g*n*bk))),C=comps(s),multi=C.length>1,t=Math.max(...C.map(c=>c.r.min));
  const bahan=C.map(c=>{const g={};c.r.lines.forEach(l=>(g[l.k]=g[l.k]||[]).push(l));
   return`${multi?`<h3 class="comp">${esc(c.r.n)}</h3>`:''}`+Object.entries(g).map(([k,ls])=>`<p class="grp">${esc(k)}</p>`+ls.map(l=>`<div class="ir">${tok(l.id)}<b>${q(l.id,l.g*c.f)}</b><span>${esc(ING[l.id].n)}${l.note?`<small>${esc(l.note)}</small>`:''}</span></div>`).join('')).join('')}).join('');
  const cara=C.map(c=>`${multi?`<h3 class="comp">${esc(c.r.n)}<small>±${c.r.min} mnt</small></h3>`:''}<div class="steps">${c.r.steps.map(x=>`<p><span>${esc(dot(x.t))}${x.m||x.api?`<em class="tm">${x.m?`${ic('clock')}${x.m} mnt`:''}${x.api?`<i>api ${esc(x.api)}</i>`:''}</em>`:''}</span></p>`).join('')}</div>${c.r===NASI?`<p class="mini">Untuk ${n} porsi pakai ${q('beras',NASI.ing.beras*c.f)} beras (±${Math.round(NASI.ing.beras*c.f)} g per porsi dewasa).</p>`:''}${c.r.drop?`<p class="tip"><b>Disesuaikan:</b> tanpa ${esc(c.r.drop.join(', ').toLowerCase())} sesuai pantangan kamu.</p>`:''}${c.r.note?`<p class="tip"><b>Tips:</b> ${esc(c.r.note)}</p>`:''}`).join('');
@@ -615,10 +634,10 @@ function sheetHTML(){const s=R.slots[sheet];if(!s||!s.o)return'';const [a,b]=s.o
  <div class="shero">${dishArt(s.o.parts,s.o.rice)}<button class="ib" data-act="close" aria-label="Tutup">${ic('close')}</button></div>
  <div class="sbody"><span class="cap" style="text-align:start;display:block">${dFull(datesOf(st)[s.di])} · ${MEAL_UI[s.m][0]}</span><h2>${esc(a.n)}${b?` <span style="color:var(--mut);font-weight:600">+ ${esc(b.n)}</span>`:''}${s.o.rice?` <span style="color:var(--mut);font-weight:600">+ nasi</span>`:''}</h2>
  <div class="acts"><button data-act="swap" data-i="${sheet}">${ic('swap')}Ganti menu</button><button data-act="toshop">${ic('cart')}Daftar belanja</button><button data-act="copyr">${ic('copy')}Salin resep</button></div>
- <div class="kv"><div><b>${Math.round(kcalOf(s.ing))}</b><small>kkal/porsi</small></div><div><b>±${t} mnt</b><small>waktu masak</small></div><div><b>${rp(optCost(s))}</b><small>per porsi</small></div></div>
+ <div class="kv"><div><b>${Math.round(kcalOf(s.ing)*bk)}</b><small>kkal/porsi</small></div><div><b>±${t} mnt</b><small>waktu masak</small></div><div><b>${rp(optCost(s)*bk)}</b><small>per porsi</small></div></div>${bb?`<div class="tip" style="margin-top:12px"><b>MPASI ${bst.n}:</b> ${bst.tx} ${st.btahap==='b12'?'Boleh diambil dari masakan keluarga sebelum ditambah garam, gula, penyedap dan cabai; garam tetap sesedikit mungkin.':'Tanpa tambahan garam dan gula, dan jangan beri madu sebelum 1 tahun.'} Masak telur, daging dan ikan sampai matang sempurna.${st.diet.some(d=>d==='veg'||d==='vegan')?' Untuk MPASI vegetarian/vegan, konsultasikan kebutuhan zat besi dan protein bayi ke dokter anak.':''}</div>`:''}
  <p id="cpr" class="mini" aria-live="polite"></p>
  <div class="tabs"><button data-act="stab" data-v="bahan" ${pressed(stab==='bahan')}>Bahan</button><button data-act="stab" data-v="cara" ${pressed(stab==='cara')}>Cara masak</button></div>
- ${stab==='bahan'?`<div class="srv"><span>Untuk ${n} porsi</span><span class="stp"><button data-act="sv" data-v="-1" aria-label="Kurangi porsi">−</button><output>${n}</output><button class="plus" data-act="sv" data-v="1" aria-label="Tambah porsi">+</button></span></div>${bahan}`:cara}
+ ${stab==='bahan'?`<div class="srv"><span>Untuk ${n} ${bb?'bayi':'porsi'}</span><span class="stp"><button data-act="sv" data-v="-1" aria-label="Kurangi porsi">−</button><output>${n}</output><button class="plus" data-act="sv" data-v="1" aria-label="Tambah porsi">+</button></span></div>${bahan}`:cara}
  </div></div></div>`}
 function recipeText(s,n){return comps(s).map(c=>`*${c.r.n}* (${n} porsi)\n`+c.r.lines.map(l=>`- ${ING[l.id].n} ${fmtQ(l.id,Math.max(1,Math.round(l.g*c.f*n)))}${l.note?` (${l.note})`:''}`).join('\n')+'\n\n'+c.r.steps.map((x,i)=>`${i+1}. ${dot(x.t)}${x.m?` (${x.m} mnt)`:''}`).join('\n')).join('\n\n')}
 
@@ -652,8 +671,10 @@ document.addEventListener('click',e=>{
  if(a==='close'&&b.classList.contains('shbg')&&e.target!==b)return;
  err='';let keep=true;
  switch(a){
-  case'inc':st[k]=Math.max(k==='ad'?1:0,Math.min(12,st[k]+ +v));break;
+  case'inc':st[k]=Math.max(k==='ad'?1:0,Math.min(k==='bayi'?4:12,(st[k]||0)+ +v));break;
   case'sdate':st.start=v;break;
+  case'btahap':st.btahap=v;break;
+  case'fruit':st.fruit=st.fruit?0:1;break;
   case'slen':st.len=+v;break;
   case'pat':if(v==='wk'&&st.pat==='same'){st.wk={kerja:st.same.slice(),libur:st.same.slice()}}if(v==='day'){datesOf(st).forEach(d=>{const k=iso(d);if(!st.per[k])st.per[k]=mealsFor(st,d).slice()})}st.pat=v;break;
   case'pm':{const g=b.dataset.g,j=+b.dataset.j;let arr=g==='same'?st.same:g==='kerja'?st.wk.kerja:g==='libur'?st.wk.libur:(st.per[g]=st.per[g]||mealsFor(st,pIso(g)).slice());arr[j]=arr[j]?0:1;break}
@@ -688,7 +709,7 @@ document.addEventListener('click',e=>{
   case'reroll':{const id=R.id,t=R.t;seed=(seed*7+13)%1e6;syncGrid();R=build();R.id=id;R.t=t;savePlan();ticks.clear();saveTicks();break}
   case'tick':ticks.has(v)?ticks.delete(v):ticks.add(v);saveTicks();break;
   case'copy':copy(R.txt,'#cp');return;
-  case'copyr':{const sl=R.slots[sheet];copy(recipeText(sl,sv||Math.round(R.P)),'#cpr');return}
+  case'copyr':{const sl=R.slots[sheet],bbx=ISB(sl.m);copy(recipeText(sl,(sv||(bbx?Math.max(1,st.bayi):Math.round(R.P)))*(bbx?BSTAGE[st.btahap||'b9'].k:1)),'#cpr');return}
  }
  save();render(keep);if(!keep)scrollTo(0,0)});
 document.addEventListener('input',e=>{const t=e.target;

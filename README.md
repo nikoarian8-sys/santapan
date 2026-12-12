@@ -16,12 +16,12 @@ santapan/
 
 | File Google Sheets | Tab | Isi | Siapa yang mengubah |
 |---|---|---|---|
-| **DB Harga** | `Bahan` | 146 bahan: kategori, satuan beli di pasar, kkal/100 g, tag alergi/diet | Manual, jarang |
+| **DB Harga** | `Bahan` | 156 bahan: kategori, satuan beli di pasar, kkal/100 g, tag alergi/diet | Manual, jarang |
 | | `Harga_Terkini` | Harga per kg/L yang dipakai aplikasi, tanggal, sumber, `otomatis`/`manual` | Script (otomatis) + manual |
 | | `Harga_Log` | Riwayat semua harga mingguan (untuk grafik tren nanti) | Script |
 | | `Sumber_Harga` | Pemetaan bahan → kode komoditas di Bapanas / Info Pangan Jakarta, faktor konversi, prioritas | Manual |
 | | `Log_Update` | Hasil tiap update: berapa diperbarui, ditahan, gagal | Script |
-| **DB Menu** | `Menu` | 186 menu + 40 varian + Nasi putih: jenis (U menu lengkap, L lauk, V sayur, N nasi), gaya masakan, waktu makan, alat, total menit, pakai nasi, aktif | Manual |
+| **DB Menu** | `Menu` | 242 menu (termasuk 39 MPASI dan 17 buah) + 40 varian + Nasi putih: jenis (U menu lengkap, L lauk, V sayur, N nasi), gaya masakan, waktu makan, alat, total menit, pakai nasi, aktif | Manual |
 | **DB Resep** | `Resep_Bahan` | Gram per porsi dewasa, dikelompokkan (Bumbu kuning (haluskan), Bumbu cemplung, dst.) + catatan potong | Manual |
 | | `Resep_Langkah` | Langkah berurutan dengan menit dan besar api | Manual |
 | | `Varian` | Menu turunan dari resep lain dengan bahan diganti, misalnya katsu ayam → fish katsu / beef katsu | Manual |
@@ -96,3 +96,9 @@ Satu baris di tab `Varian` membuat menu baru dari resep yang ada, tanpa menulis 
 | `menit` | `50` | Opsional, bila waktu masak berbeda |
 
 Perencana menghitung varian sebagai menu sendiri (harga dan kalori ikut bahan barunya), tetapi resep dasar dan variannya tidak akan muncul lebih dari 2 kali dalam seminggu.
+
+## MPASI dan buah
+
+- Menu MPASI ada di tab `Menu` dengan `jenis` = `B`. Kolom `masakan` berisi tahap usia: `b6` (6–8 bulan), `b9` (9–11 bulan), `b12` (12–23 bulan); `waktu_makan` = `m` (makan) atau `s` (selingan). Gram resep untuk 1 porsi usia 9–11 bulan; aplikasi mengalikan ×0,6 untuk 6–8 bulan dan ×1,4 untuk 12–23 bulan.
+- Jumlah makan per hari: 6–8 bulan 2 makan + 1 selingan, 9–11 bulan 3 + 1, 12–23 bulan 3 + 2 (mengikuti panduan IDAI). Perencana mengutamakan MPASI yang bahannya sama dengan masakan keluarga hari itu, dan semuanya masuk satu daftar belanja.
+- Buah harian: menu dengan `waktu_makan` berisi `f`.
