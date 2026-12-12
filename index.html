@@ -99,6 +99,8 @@ h1,h2,h3,p{margin:0}h1,h2{text-wrap:balance;line-height:1.12}
 .tile svg.li{width:26px;height:26px;color:var(--pri)}
 .tile b{font-size:15px}.tile small{color:var(--mut);font-size:12px;line-height:1.35}
 .tile[aria-pressed=true]{border-color:var(--pri);background:var(--s1)}
+.gt{gap:8px}.tile.tr{flex-direction:row;justify-content:flex-start;text-align:start;gap:10px;min-height:58px;padding:9px 26px 9px 12px;border-radius:14px}.tile.tr svg.li{width:22px;height:22px;flex:none}.tile.tr b{font-size:14px;display:block;line-height:1.2}.tile.tr small{font-size:11.5px;display:block;line-height:1.25}.tile.tr[aria-pressed=true]::after{top:50%;right:7px;transform:translateY(-50%);width:18px;height:18px;font-size:11px}
+.algbox{margin-top:18px;padding:14px 14px 16px;border-radius:18px;background:#fdeae5;border:1.5px solid #f6cfc5}.algbox .h3{margin:0 0 2px}.algbox .sub{margin:0 0 10px;font-size:13px}.algbox .chip{background:#fff}
 .tile .art{width:64px;height:64px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px 6px 8px;min-height:42px;font-weight:600;font-size:14px;background:var(--sur)}
@@ -546,9 +548,9 @@ const S_=[
  ()=>`<h1 class="q">Apa saja yang ada di dapur?</h1><p class="sub">Ketuk alat yang kamu punya. Kami hanya menyarankan resep yang bisa dimasak.</p>
   <div class="kit">${EQ_UI.map(([k,l])=>k==='k'?`<button class="ap" aria-pressed="true" disabled>${appArt(k)}<span>${l}</span></button>`:`<button class="ap" data-act="tog" data-k="eq" data-v="${k}" ${pressed(st.eq.includes(k))}>${appArt(k)}<span>${l}</span></button>`).join('')}</div>
   <p class="cap">Kompor selalu dianggap ada. Tanpa oven, menu panggang tidak disarankan.</p>`,
- ()=>`<h1 class="q">Bagaimana pola makan kamu?</h1><p class="sub">Boleh pilih lebih dari satu.</p>
-  <div class="g2">${DIET_UI.map(([v,l,s,i])=>`<button class="tile" data-act="diet" data-v="${v}" ${pressed(v?st.diet.includes(v):!st.diet.length)}>${ic(i,'li')}<b>${l}</b><small>${s}</small></button>`).join('')}</div>
-  <h2 class="h3">Ada alergi?</h2><div class="chips">${ALG_UI.map(([v,l,t])=>`<button class="chip" data-act="tog" data-k="alg" data-v="${v}" ${pressed(st.alg.includes(v))}>${tok(t)}${l}</button>`).join('')}</div>`,
+ ()=>`<h1 class="q">Pola makan & alergi</h1><p class="sub">Pilih pola makan, lalu tandai alergi di bawahnya.</p>
+  <div class="g2 gt">${DIET_UI.map(([v,l,s,i])=>`<button class="tile tr" data-act="diet" data-v="${v}" ${pressed(v?st.diet.includes(v):!st.diet.length)}>${ic(i,'li')}<span><b>${l}</b><small>${s}</small></span></button>`).join('')}</div>
+  <div class="algbox"><h2 class="h3">Ada alergi?</h2><p class="sub">Bahan ini tidak akan muncul di menu mana pun.</p><div class="chips">${ALG_UI.map(([v,l,t])=>`<button class="chip" data-act="tog" data-k="alg" data-v="${v}" ${pressed(st.alg.includes(v))}>${tok(t)}${l}</button>`).join('')}</div></div>`,
  ()=>`<h1 class="q">Suka masakan gaya apa?</h1><p class="sub">Pilih yang paling sering dimasak di rumah. Kosongkan untuk semua gaya.</p>
   <div class="g2">${CU.map(([v,l])=>{const r=RCP.find(x=>x.id===CU_UI[v][0])||RCP[0];return`<button class="tile" data-act="tog" data-k="cu" data-v="${v}" ${pressed(st.cu.includes(v))}>${dishArt([r],r.rice)}<b>${l}</b><small>${CU_UI[v][1]}</small></button>`}).join('')}</div>`,
  ()=>`<h1 class="q">Ada target kalori?</h1><p class="sub">Porsi nasi akan disesuaikan agar mendekati target.</p>
