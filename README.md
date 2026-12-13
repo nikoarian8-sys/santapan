@@ -102,3 +102,12 @@ Perencana menghitung varian sebagai menu sendiri (harga dan kalori ikut bahan ba
 - Menu MPASI ada di tab `Menu` dengan `jenis` = `B`. Kolom `masakan` berisi tahap usia: `b6` (6–8 bulan), `b9` (9–11 bulan), `b12` (12–23 bulan); `waktu_makan` = `m` (makan) atau `s` (selingan). Gram resep untuk 1 porsi usia 9–11 bulan; aplikasi mengalikan ×0,6 untuk 6–8 bulan dan ×1,4 untuk 12–23 bulan.
 - Jumlah makan per hari: 6–8 bulan 2 makan + 1 selingan, 9–11 bulan 3 + 1, 12–23 bulan 3 + 2 (mengikuti panduan IDAI). Perencana mengutamakan MPASI yang bahannya sama dengan masakan keluarga hari itu, dan semuanya masuk satu daftar belanja.
 - Buah harian: menu dengan `waktu_makan` berisi `f`.
+
+## Mode Ramadan
+Di langkah jadwal ada tombol **Mode Ramadan**. Waktu makan berubah jadi Sahur, Makan siang (opsional, untuk anak), Takjil dan Buka puasa.
+Takjil memakai menu bertanda `k` di kolom `waktu_makan` (contoh `sk` = camilan + takjil). Sahur memakai menu lauk/siang, dengan preferensi menu yang cepat dan tidak pedas.
+
+## Statistik & masukan
+Aplikasi mengirim event anonim (buka, mulai, langkah, rencana dibuat, bagikan, kirim WA) dan masukan pengguna ke `doPost` Apps Script.
+Data masuk ke Sheet **Santapan** di tab `Statistik` dan `Masukan` (dibuat otomatis). Tidak memakai layanan pihak ketiga.
+Jalankan `ringkasStatistik` untuk ringkasan 7 hari terakhir di log.

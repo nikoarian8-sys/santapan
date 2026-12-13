@@ -246,6 +246,47 @@ function updatePrices() {
   clearCache();
 }
 
+/* ============ STATISTIK & MASUKAN ============
+   Aplikasi mengirim POST (text/plain JSON). Disimpan di Sheet "Santapan" (yang memuat script ini):
+   tab "Statistik" untuk event pemakaian anonim, tab "Masukan" untuk masukan pengguna. */
+const STAT_HEAD = ['waktu', 'uid', 'sesi', 'event', 'perangkat', 'app_terpasang', 'referrer', 'data'];
+const FB_HEAD = ['waktu', 'uid', 'nilai', 'pesan', 'kontak', 'perangkat', 'rencana', 'status'];
+
+function doPost(e) {
+  try {
+    const o = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const ss = SpreadsheetApp.getActive();
+    const lock = LockService.getScriptLock(); lock.waitLock(5000);
+    try {
+      if (o.type === 'fb') {
+        const sh = tab_(ss, 'Masukan', FB_HEAD);
+        sh.appendRow([new Date(), cut_(o.uid, 20), +o.rating || '', cut_(o.pesan, 2000), cut_(o.kontak, 120), cut_(o.ua, 10), cut_(o.data, 500), 'baru']);
+      } else {
+        const sh = tab_(ss, 'Statistik', STAT_HEAD);
+        sh.appendRow([new Date(), cut_(o.uid, 20), cut_(o.sid, 12), cut_(o.ev, 30), cut_(o.ua, 10), o.standalone ? 1 : 0, cut_(o.ref, 80), cut_(o.data, 500)]);
+      }
+    } finally { lock.releaseLock(); }
+  } catch (err) { /* abaikan: statistik tidak boleh mengganggu aplikasi */ }
+  return ContentService.createTextOutput('ok');
+}
+
+function tab_(ss, name, head) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(head); sh.setFrozenRows(1); sh.getRange(1, 1, 1, head.length).setFontWeight('bold'); }
+  return sh;
+}
+const cut_ = (v, n) => String(v == null ? '' : v).slice(0, n).replace(/^[=+\-@]/, "'$&");
+
+/** Ringkasan cepat: jalankan manual untuk melihat angka minggu ini di log. */
+function ringkasStatistik() {
+  const rows = readTable_(SpreadsheetApp.getActive().getSheetByName('Statistik'));
+  const since = Date.now() - 7 * 864e5, w = rows.filter(r => new Date(r.waktu).getTime() >= since);
+  const users = new Set(w.map(r => r.uid)), ev = {};
+  w.forEach(r => ev[r.event] = (ev[r.event] || 0) + 1);
+  Logger.log('7 hari terakhir: %s pengunjung unik, %s event', users.size, w.length);
+  Logger.log(JSON.stringify(ev, null, 1));
+}
+
 /* ============ WEB APP ============ */
 
 function doGet(e) {
