@@ -261,6 +261,12 @@ h2{font:700 22px/1.3 Poppins,sans-serif;margin:30px 0 10px}h2 small{font:500 14p
 footer{text-align:center;color:#6b7a70;font-size:13px;padding:30px 20px;border-top:1px solid #ebe8de}'''
 
 
+BEACON = r'''<script>(function(){try{var A='https://script.google.com/macros/s/AKfycbzkv5zwUNzeZP6-2rgd0_x5YyeIw0UitTmViOcqDrfm6tNndUSO-JQeCVoiHSRWP69v/exec';if(!/santapan\.id$/.test(location.hostname))return;
+var u=localStorage.getItem('santapan.uid');if(!u){u=Math.random().toString(36).slice(2,10);localStorage.setItem('santapan.uid',u)}var q=new URLSearchParams(location.search);
+var b=JSON.stringify({type:'ev',ev:'halaman_resep',uid:u,sid:'web',t:new Date().toISOString(),ua:/iPhone|iPad/.test(navigator.userAgent)?'ios':/Android/.test(navigator.userAgent)?'android':'desktop',ref:document.referrer.slice(0,80),data:JSON.stringify({halaman:location.pathname,sumber:q.get('utm_source')||''})});
+navigator.sendBeacon&&navigator.sendBeacon(A,new Blob([b],{type:'text/plain'}))}catch(e){}})()</script>'''
+
+
 def page(title, desc, url, body, ld):
     lds = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld)
     return f'''<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -269,7 +275,7 @@ def page(title, desc, url, body, ld):
 <link rel="icon" href="/assets/favicon.png"><meta name="theme-color" content="#faf8f2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/resep/resep.css?v=1">{lds}</head><body><header><a href="/"><img src="/assets/logo-mark.png" alt="">Santapan</a></header><main>{body}</main>
-<footer>Santapan · rencana masak seminggu sesuai budget dan selera · <a href="/">santapan.id</a> · <a href="/resep/">Semua resep</a></footer></body></html>'''
+{BEACON}<footer>Santapan · rencana masak seminggu sesuai budget dan selera · <a href="/">santapan.id</a> · <a href="/resep/">Semua resep</a></footer></body></html>'''
 
 
 def write(p, s):

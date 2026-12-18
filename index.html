@@ -149,6 +149,7 @@ h1,h2,h3,p{margin:0}h1,h2{text-wrap:balance;line-height:1.12}
 .gt{gap:8px}.tile.tr{flex-direction:row;justify-content:flex-start;text-align:start;gap:10px;min-height:58px;padding:9px 26px 9px 12px;border-radius:14px}.tile.tr svg.li{width:22px;height:22px;flex:none}.tile.tr b{font-size:14px;display:block;line-height:1.2}.tile.tr small{font-size:11.5px;display:block;line-height:1.25}.tile.tr[aria-pressed=true]::after{top:50%;right:7px;transform:translateY(-50%);width:18px;height:18px;font-size:11px}
 .tile.tc{min-height:56px;padding:9px 28px 9px 14px}.tile.tc>span{min-width:0}.tile.tc small{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fbbox{margin:26px 0 8px;padding:18px;border-radius:20px;background:var(--s2);display:flex;flex-direction:column;gap:4px;align-items:flex-start}.fbbox span{color:var(--mut);font-size:14px}.fbbox button{margin-top:8px;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #ecd9a8;background:#fff;font-weight:600}
+.hpriv{margin:14px auto 0;max-width:320px;font-size:11.5px;color:var(--mut);opacity:.8}
 .hres{display:block;margin:18px auto 0;font-size:13px;color:var(--mut);text-decoration:underline;text-underline-offset:3px;width:max-content}
 .rate{display:flex;gap:8px}.rate button{flex:1;font-size:30px;min-height:58px;border-radius:16px;border:1.5px solid var(--line);background:var(--sur)}.rate button[aria-pressed=true]{background:var(--sel);border-color:var(--pri)}
 .fbs textarea,.fbs input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--sur);color:var(--ink)}.fbs .bp[disabled]{opacity:.45}
@@ -362,10 +363,16 @@ async function fetchDB(){
  let cached=null;try{cached=JSON.parse(localStorage.getItem('menuSeminggu.db')||'null')}catch(e){}
  if(cached){loadDB(cached);render()}
  const get=async u=>{try{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)return null;const d=await r.json();return d&&d.bahan?d:null}catch(e){reportFail(e,'load menu data');return null}};
- const [api,seed]=await Promise.all([API_URL?get(API_URL+'?action=db'):null,get('data/seed.json')]);
- if(API_URL&&!api&&seed)reportErr('Menu server did not answer; the app used its built-in menu data','load menu data');
- const d=api&&seed?mergeDB(api,seed):(api||seed);
- if(d){loadDB(d);try{localStorage.setItem('menuSeminggu.db',JSON.stringify(d))}catch(e){}return}
+ // Tampilkan secepatnya: data bawaan (seed.json, cepat) dulu, database live (Apps Script, bisa 3–10 dtk) menyusul di latar
+ const seedP=get('data/seed.json'),apiP=API_URL?get(API_URL+'?action=db'):Promise.resolve(null);
+ if(!cached){const sd=await seedP;if(sd){loadDB(sd);cached=sd}}
+ const bg=(async()=>{const [api,seed]=await Promise.all([apiP,seedP]);
+  if(API_URL&&!api&&seed)reportErr('Menu server did not answer; the app used its built-in menu data','load menu data');
+  const d=api&&seed?mergeDB(api,seed):(api||seed);if(!d)return;
+  try{localStorage.setItem('menuSeminggu.db',JSON.stringify(d))}catch(e){}
+  // ganti data hanya bila belum ada rencana yang sedang dibuka, agar menu di layar tidak berubah
+  if(!R&&view!=='gen'){loadDB(d);if(view==='home'||view==='wiz')render(true)}})();
+ if(cached)return;await bg
  if(!cached)DBERR='Database tidak bisa dimuat. Periksa koneksi lalu muat ulang halaman.'}
 
 const DAYS=['Sen','Sel','Rab','Kam','Jum','Sab','Min'],DAYF=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
@@ -579,6 +586,7 @@ function applyRam(){MEALS.forEach(m=>{MEAL_UI[m]=st.ram?RAM_UI[m]:MEAL_UI0[m];ME
 const UID=(()=>{try{let u=localStorage.getItem('santapan.uid');if(!u){u=Math.random().toString(36).slice(2,10);localStorage.setItem('santapan.uid',u)}return u}catch(e){return'anon'}})(),SID=Math.random().toString(36).slice(2,8);
 function post(o){if(!API_URL||/localhost|127\.0\.0\.1|x\.test/.test(location.host))return;const b=JSON.stringify(Object.assign({uid:UID,sid:SID,t:new Date().toISOString(),ua:/iPhone|iPad/.test(navigator.userAgent)?'ios':/Android/.test(navigator.userAgent)?'android':'desktop',ref:document.referrer.slice(0,80),standalone:matchMedia('(display-mode: standalone)').matches?1:0},o));
  try{if(navigator.sendBeacon&&navigator.sendBeacon(API_URL,new Blob([b],{type:'text/plain'})))return}catch(e){}fetch(API_URL,{method:'POST',body:b,mode:'no-cors',keepalive:true}).catch(()=>{})}
+const VIS=(()=>{try{const t=new Date().toISOString().slice(0,10),f=localStorage.getItem('santapan.first')||t,n=+(localStorage.getItem('santapan.visits')||0)+1,lp=localStorage.getItem('santapan.lastplan')||'';localStorage.setItem('santapan.first',f);localStorage.setItem('santapan.visits',n);const d=a=>a?Math.round((new Date(t)-new Date(a))/864e5):'';return{kunjungan_ke:n,hari_sejak_pertama:d(f),hari_sejak_rencana:d(lp)}}catch(e){return{}}})();
 const seen=new Set();function track(ev,data,once){if(once){if(seen.has(ev))return;seen.add(ev)}post({type:'ev',ev,data:data?JSON.stringify(data):''})}
 const planSum=()=>({orang:st.ad+'+'+st.ki,bayi:st.bayi?st.btahap:'',hari:st.len,diet:st.diet.join('|'),alergi:st.alg.join('|'),gaya:st.cu.join('|'),budget:st.bud,total:R?Math.round(total(R)):0,ramadan:st.ram,buah:st.fruit,kosong:R?R.slots.filter(x=>!x.o).length:0});
 const APPURL=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -675,6 +683,7 @@ function home(){const feats=[['cart','Belanja praktis'],['book','Resep lengkap']
  <button class="hcta" data-act="start">${L.length?'Susun menu baru':'Susun menu'}<i>${ic('back')}</i></button>
  ${L.length?`<button class="hsec" data-act="openplan" data-v="${esc(L[0].id)}">Lanjutkan menu terakhir</button>`:''}
  <div class="feats" aria-hidden="true">${feats.map(([i,t])=>`<span>${ic('check')}${t}</span>`).join('')}</div>
+ <p class="hpriv">Santapan mencatat pemakaian secara anonim (tanpa nama atau kontak) untuk memperbaiki aplikasi.</p>
  <a class="hres" href="/resep/">${RCP.length>=100?`Lihat ${Math.floor(RCP.length/100)*100}+ resep`:`Lihat semua resep`}</a>
  ${L.length?`<h2 class="h3" style="text-align:start;max-width:480px;margin:28px auto 10px">Rencana tersimpan</h2><div class="plist">${L.map((p,i)=>`<div class="pr"><button class="op" data-act="openplan" data-v="${esc(p.id)}"><span class="pd">${pIso(migSt(p.st,p.t).start).getDate()}<br>${BLN[pIso(migSt(p.st,p.t).start).getMonth()]}</span><span><b>${i===0?'Menu terakhir · ':''}${rangeTxt(migSt(p.st,p.t))}</b><small>${p.n||''} kali masak · ${rp(p.total||0)}</small></span></button><button class="ib" data-act="delplan" data-v="${esc(p.id)}" aria-label="Hapus rencana ${fmtD(p.t)}">${ic('close')}</button></div>`).join('')}</div>`:''}
  </main>`}
@@ -761,7 +770,7 @@ function render(keep){applyRam();const y=scrollY;if(view==='wiz')track('step'+(s
  if(keep)scrollTo(0,y);
  if(view==='wiz'&&step===8)calcMin()}
 let genK=0;
-function generate(){syncGrid();view='gen';genK=0;render();scrollTo(0,0);R=build();R.id=Date.now().toString(36);R.t=Date.now();save();savePlan();ticks.clear();saveTicks();track('plan',planSum());
+function generate(){syncGrid();view='gen';genK=0;render();scrollTo(0,0);R=build();R.id=Date.now().toString(36);R.t=Date.now();save();savePlan();ticks.clear();saveTicks();track('plan',planSum());try{localStorage.setItem('santapan.lastplan',new Date().toISOString().slice(0,10))}catch(e){}
  const fast=matchMedia('(prefers-reduced-motion: reduce)').matches,dt=fast?60:420;
  genT.forEach(clearTimeout);genT=GEN.map((_,i)=>setTimeout(()=>{genK=i+1;if(view==='gen')render()},dt*(i+1)));
  genT.push(setTimeout(()=>{if(view==='gen'){view='plan';render();scrollTo(0,0)}},dt*6))}
@@ -833,7 +842,7 @@ document.addEventListener('click',e=>{
   case'dbback':view=prevView;break;
   case'dbc':dbc=v;break;
   case'tab':view=v;sheet=null;keep=false;break;
-  case'open':track('resep');sheet=+b.dataset.i;sheetAn=true;sv=0;stab='bahan';break;
+  case'open':{const x=R.slots[+b.dataset.i];track('resep',x&&x.o?{id:x.o.parts.map(r=>r.id).join('+'),waktu:x.m}:null)}sheet=+b.dataset.i;sheetAn=true;sv=0;stab='bahan';break;
   case'close':sheet=null;break;
   case'fb':fb={r:0};break;
   case'fbclose':if(b.classList.contains('shbg')&&e.target!==b)return;fb=null;break;
@@ -841,13 +850,13 @@ document.addEventListener('click',e=>{
   case'fbsend':post({type:'fb',rating:fb.r,pesan:($('#fbt')?.value||'').slice(0,2000),kontak:($('#fbc')?.value||'').slice(0,120),data:JSON.stringify(planSum())});fb={sent:1};break;
   case'stab':stab=v;break;
   case'sv':sv=Math.max(1,Math.min(30,(sv||Math.round(R.P))+ +v));break;
-  case'swap':track('ganti');swap(+b.dataset.i);sv=0;savePlan();break;
-  case'openplan':{const pl=loadPlans().find(x=>x.id===v);if(pl){R=restore(pl);view='plan';sheet=null;keep=false}break}
+  case'swap':{const x=R.slots[+b.dataset.i],old=x&&x.o?x.o.parts.map(r=>r.id).join('+'):'';swap(+b.dataset.i);track('ganti',{dari:old,ke:x&&x.o?x.o.parts.map(r=>r.id).join('+'):'',waktu:x&&x.m})}sv=0;savePlan();break;
+  case'openplan':{const pl=loadPlans().find(x=>x.id===v);if(pl){track('buka_rencana',{umur_hari:Math.round((Date.now()-(pl.t||Date.now()))/864e5)});R=restore(pl);view='plan';sheet=null;keep=false}break}
   case'delplan':delPlan(v);break;
   case'share':{track('tautan');const url=shareLink(),m=$('#shmsg');const done=t=>{if(m)m.textContent=t};if(navigator.share){navigator.share({title:'Rencana masak Santapan',text:'Menu seminggu dari Santapan',url}).catch(()=>{})}else navigator.clipboard.writeText(url).then(()=>done('Tautan disalin'),()=>done('Tidak bisa menyalin di sini'));return}
   case'toshop':sheet=null;view='shop';keep=false;break;
   case'reroll':{const id=R.id,t=R.t;seed=(seed*7+13)%1e6;syncGrid();R=build();R.id=id;R.t=t;savePlan();ticks.clear();saveTicks();break}
-  case'tick':ticks.has(v)?ticks.delete(v):ticks.add(v);saveTicks();break;
+  case'tick':ticks.has(v)?ticks.delete(v):ticks.add(v);saveTicks();track('centang_belanja',null,true);break;
   case'copy':track('salin');copy(R.txt,'#cp');return;
   case'wa':track('wa');location.href='https://wa.me/?text='+encodeURIComponent(R.txt);return;
   case'shimg':track('shimg');shareImg();return;
@@ -861,7 +870,7 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('change',e=>{if(e.target.id==='bud')e.target.value='Rp'+st.bud.toLocaleString('id-ID');if(e.target.id==='kcin'){if(!st.kcal)st.kcal=2000;render(true)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet!=null){sheet=null;render(true)}if(e.key==='Enter'&&e.target.id==='dq'&&dq.trim()){e.preventDefault();$('[data-act=disT]')?.click()}});
 window.__T={shareLink:()=>shareLink(),setR:x=>{R=x},build,setSt:s=>{st=Object.assign(DEF(),s);syncGrid()},total,get ING(){return ING},get RCP(){return RCP},get st(){return st},loadDB,recipeText,comps};
-render();fetchDB().then(()=>{try{const q=new URLSearchParams(location.search).get('p');{const u=new URLSearchParams(location.search);track('buka',{dari_tautan:q?1:0,sumber:u.get('utm_source')||'',medium:u.get('utm_medium')||'',kampanye:u.get('utm_campaign')||''})}if(q&&DB){const o=b64d(q);R=restore(o);R.id=Date.now().toString(36);R.t=Date.now();savePlan();view='plan';try{history.replaceState(null,'',location.pathname)}catch(e){}}}catch(e){}render()});
+render();fetchDB().then(()=>{try{const q=new URLSearchParams(location.search).get('p');{const u=new URLSearchParams(location.search);track('buka',{...VIS,rencana_tersimpan:loadPlans().length,dari_tautan:q?1:0,sumber:u.get('utm_source')||'',medium:u.get('utm_medium')||'',kampanye:u.get('utm_campaign')||''})}if(q&&DB){const o=b64d(q);R=restore(o);R.id=Date.now().toString(36);R.t=Date.now();savePlan();view='plan';try{history.replaceState(null,'',location.pathname)}catch(e){}}}catch(e){}render()});
 }
 </script>
 </body>

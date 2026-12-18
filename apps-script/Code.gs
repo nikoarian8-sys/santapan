@@ -287,6 +287,107 @@ function ringkasStatistik() {
   Logger.log(JSON.stringify(ev, null, 1));
 }
 
+/* ============ DASHBOARD KEBIASAAN PENGGUNA ============
+   buatDashboard() membaca tab "Statistik" dan menulis ringkasan ke tab "Dashboard".
+   Jalankan pasangDashboard() sekali: membuat pemicu harian (06:45 WIB) dan langsung mengisi dashboard. */
+function pasangDashboard() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'buatDashboard').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('buatDashboard').timeBased().everyDays(1).atHour(6).nearMinute(45).inTimezone('Asia/Jakarta').create();
+  buatDashboard();
+}
+
+function buatDashboard() {
+  const ss = SpreadsheetApp.getActive(), src = ss.getSheetByName('Statistik');
+  const tz = 'Asia/Jakarta', now = new Date(), D = 864e5;
+  const rows = [];
+  if (src && src.getLastRow() > 1) {
+    src.getRange(2, 1, src.getLastRow() - 1, 8).getValues().forEach(r => {
+      const t = r[0] instanceof Date ? r[0] : new Date(r[0]); if (isNaN(t)) return;
+      let d = {}; try { d = r[7] ? JSON.parse(r[7]) : {}; } catch (e) {}
+      rows.push({ t, uid: String(r[1]), ev: String(r[3]), dev: String(r[4]), app: +r[5] || 0, ref: String(r[6] || ''), d });
+    });
+  }
+  const win = days => rows.filter(r => now - r.t <= days * D);
+  const uniq = (rs, ev) => new Set(rs.filter(r => !ev || r.ev === ev).map(r => r.uid)).size;
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
+  const top = (rs, f, n) => { const c = {}; rs.forEach(r => [].concat(f(r) || []).forEach(k => { if (k !== '' && k != null) c[k] = (c[k] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n || 10); };
+  const out = [];
+  const sec = t => { out.push(['', '']); out.push([t, '']); };
+  const kv = (a, b) => out.push([a, b]);
+  out.push(['Dashboard Santapan', 'diperbarui ' + Utilities.formatDate(now, tz, 'dd MMM yyyy HH:mm') + ' WIB']);
+
+  [[7, '7 hari terakhir'], [28, '28 hari terakhir']].forEach(([n, lab]) => {
+    const w = win(n), open = w.filter(r => r.ev === 'buka'), vis = new Set(open.map(r => r.uid));
+    const ret = new Set(open.filter(r => (+r.d.kunjungan_ke || 1) > 1).map(r => r.uid));
+    const planners = new Set(w.filter(r => r.ev === 'plan').map(r => r.uid));
+    const web = new Set(w.filter(r => r.ev === 'halaman_resep').map(r => r.uid));
+    sec('Ringkasan · ' + lab);
+    kv('Pengunjung aplikasi (unik)', vis.size);
+    kv('Pengunjung kembali', ret.size + ' (' + pct(ret.size, vis.size) + ')');
+    kv('Rencana dibuat', w.filter(r => r.ev === 'plan').length);
+    kv('Pengunjung yang membuat rencana', planners.size + ' (' + pct([...vis].filter(u => planners.has(u)).length, vis.size) + ')');
+    kv('Rencana dibagikan (gambar/tautan)', w.filter(r => r.ev === 'shimg' || r.ev === 'tautan').length);
+    kv('Belanja dikirim ke WhatsApp / disalin', w.filter(r => r.ev === 'wa').length + ' / ' + w.filter(r => r.ev === 'salin').length);
+    kv('Pakai dari layar utama HP (terpasang)', pct(new Set(open.filter(r => r.app).map(r => r.uid)).size, vis.size));
+    kv('Pengunjung halaman resep (unik)', web.size);
+    kv('… lalu membuat rencana', [...web].filter(u => planners.has(u)).length);
+    kv('Pengguna yang mencentang daftar belanja', uniq(w, 'centang_belanja'));
+  });
+
+  const w = win(28);
+  sec('Corong pertanyaan · 28 hari (pengguna unik)');
+  kv('Buka aplikasi', uniq(w, 'buka'));
+  kv('Mulai susun menu', uniq(w, 'start'));
+  ['Penghuni', 'Jadwal', 'Alat masak', 'Pola makan & alergi', 'Gaya masakan', 'Kalori', 'Tidak suka', 'Stok dapur', 'Budget']
+    .forEach((nm, i) => kv('Langkah ' + (i + 1) + ' · ' + nm, uniq(w, 'step' + (i + 1))));
+  kv('Rencana jadi', uniq(w, 'plan'));
+
+  const plans = w.filter(r => r.ev === 'plan');
+  const split = v => String(v || '').split('|').filter(String);
+  sec('Pilihan saat menyusun · 28 hari (jumlah rencana)');
+  kv('Gaya masakan terpopuler', top(plans, r => split(r.d.gaya), 8).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+  kv('Pola makan', top(plans, r => split(r.d.diet).length ? split(r.d.diet) : 'bebas', 6).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+  kv('Alergi', top(plans, r => split(r.d.alergi), 6).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+  kv('Penghuni (dewasa+anak)', top(plans, r => r.d.orang, 6).map(e => e[0] + ': ' + e[1]).join(', ') || '-');
+  const bud = r => { const b = +r.d.budget || 0; return !b ? 'tanpa' : b < 300000 ? '< 300rb' : b < 500000 ? '300–500rb' : b < 800000 ? '500–800rb' : b < 1200000 ? '800rb–1,2jt' : '> 1,2jt'; };
+  kv('Budget mingguan', top(plans, bud, 6).map(e => e[0] + ': ' + e[1]).join(', ') || '-');
+  kv('Lama rencana (hari)', top(plans, r => r.d.hari, 4).map(e => e[0] + ' hari: ' + e[1]).join(', ') || '-');
+  kv('Dengan bayi (MPASI) / Mode Ramadan', pct(plans.filter(r => r.d.bayi).length, plans.length) + ' / ' + pct(plans.filter(r => +r.d.ramadan).length, plans.length));
+  kv('Rencana dengan slot kosong', pct(plans.filter(r => +r.d.kosong > 0).length, plans.length));
+
+  sec('Menu · 28 hari');
+  kv('Resep paling sering dibuka', top(w.filter(r => r.ev === 'resep'), r => r.d.id, 10).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+  kv('Paling sering DIGANTI (kurang disukai)', top(w.filter(r => r.ev === 'ganti'), r => r.d.dari, 10).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+  kv('Paling sering dipilih sebagai pengganti', top(w.filter(r => r.ev === 'ganti'), r => r.d.ke, 10).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+  kv('Halaman resep terpopuler', top(w.filter(r => r.ev === 'halaman_resep'), r => String(r.d.halaman || '').replace(/^\/resep\/|\/$/g, ''), 10).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+
+  sec('Kebiasaan · 28 hari');
+  const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  kv('Hari paling sering menyusun', top(plans, r => hari[+Utilities.formatDate(r.t, tz, 'u') % 7], 7).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+  kv('Jam paling sering menyusun (WIB)', top(plans, r => Utilities.formatDate(r.t, tz, 'HH') + '.00', 6).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+  const gaps = w.filter(r => r.ev === 'buka' && r.d.hari_sejak_rencana !== '' && r.d.hari_sejak_rencana != null).map(r => +r.d.hari_sejak_rencana).sort((a, b) => a - b);
+  kv('Jeda khas sejak rencana terakhir (median, hari)', gaps.length ? gaps[Math.floor(gaps.length / 2)] : '-');
+  kv('Perangkat', top(w.filter(r => r.ev === 'buka'), r => r.dev, 3).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+  const host = r => { const m = String(r.ref).match(/^https?:\/\/([^/]+)/); return m ? m[1].replace(/^www\./, '') : 'langsung'; };
+  kv('Datang dari (iklan/utm)', top(w.filter(r => r.ev === 'buka'), r => r.d.sumber || null, 8).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+  kv('Datang dari (situs)', top(w.filter(r => r.ev === 'buka' || r.ev === 'halaman_resep'), host, 8).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+
+  sec('Per hari · 28 hari');
+  out.push(['Tanggal', 'Pengunjung · Rencana · Halaman resep']);
+  for (let i = 27; i >= 0; i--) {
+    const day = Utilities.formatDate(new Date(now - i * D), tz, 'yyyy-MM-dd');
+    const dr = rows.filter(r => Utilities.formatDate(r.t, tz, 'yyyy-MM-dd') === day);
+    out.push([day, uniq(dr, 'buka') + ' · ' + dr.filter(r => r.ev === 'plan').length + ' · ' + dr.filter(r => r.ev === 'halaman_resep').length]);
+  }
+
+  let sh = ss.getSheetByName('Dashboard'); if (!sh) sh = ss.insertSheet('Dashboard', 0);
+  sh.clear();
+  sh.getRange(1, 1, out.length, 2).setValues(out.map(r => [String(r[0]), String(r[1])]));
+  sh.getRange('A1').setFontSize(16).setFontWeight('bold');
+  out.forEach((r, i) => { if (r[0] && !r[1] && i) sh.getRange(i + 1, 1).setFontWeight('bold').setFontColor('#2f8a4f'); });
+  sh.setColumnWidth(1, 330); sh.setColumnWidth(2, 620); sh.getRange(1, 2, out.length, 1).setWrap(true);
+}
+
 /* ============ WEB APP ============ */
 
 function doGet(e) {
