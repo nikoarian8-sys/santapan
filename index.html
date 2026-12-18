@@ -375,7 +375,7 @@ const EQ=[['r','Rice cooker'],['o','Oven'],['a','Air fryer'],['s','Kukusan / dan
 const uk=r=>r.base||r.id;
 const DIETS=[['halal','Halal','PA'],['veg','Vegetarian','MFS'],['vegan','Vegan','MFSED'],['pesca','Pescatarian','M'],['nored','Tanpa daging merah','R'],['low','Rendah karbo','']];
 const ALG=[['E','Telur'],['D','Susu & keju'],['N','Kacang tanah'],['K','Kedelai'],['G','Gluten / gandum'],['F','Ikan'],['S','Udang & seafood']];
-const CU=[['indo','Rumahan'],['padang','Padang / Minang'],['jateng','Jawa Tengah'],['jatim','Jawa Timur'],['sunda','Sunda'],['manado','Manado'],['makassar','Makassar'],['chindo','Chinese-Indo'],['jajanan','Jajanan'],['western','Western'],['italia','Italia'],['jepang','Jepang'],['korea','Korea'],['thai','Thailand'],['sehat','Sehat / ringan']];
+const CU=[['indo','Rumahan'],['padang','Padang / Minang'],['jateng','Jawa Tengah'],['jatim','Jawa Timur'],['sunda','Sunda'],['manado','Manado'],['makassar','Makassar'],['chindo','Chinese-Indo'],['jajanan','Jajanan'],['western','Western'],['italia','Italia'],['jepang','Jepang'],['korea','Korea'],['thai','Thailand'],['sehat','Sehat / ringan'],['betawi','Betawi'],['bali','Bali / Lombok'],['medan','Medan / Batak'],['palembang','Palembang'],['aceh','Aceh'],['banjar','Banjar']];
 const STAPLE=['garam','gula','minyak','kecap','bkering','bm','bp'];
 const PG={dada:'ayam',ati:'ayam',sosis:'ayam',sapig:'sapi'};
 const STEPS=['Penghuni','Jadwal','Alat','Diet & alergi','Selera','Kalori','Tidak suka','Stok dapur','Budget'];
@@ -436,6 +436,7 @@ function pools(c,notes){
  const mk=(m,strict)=>{const o=[];
   const mm=st.ram?{b:'l',l:'l',d:'d',s:'k'}[m]:m,lv=st.ram?m!=='s':(m==='l'||m==='d');
   A.forEach(r=>{if(r.kind==='U'&&(r.me.includes(mm)||(st.ram&&m==='b'&&r.me.includes('k')&&r.me.includes('b')&&!r.me.includes('s')))&&(!strict||has(r)||(st.ram&&m==='s')))o.push({key:r.id,parts:[r],rice:r.rice&&!c.low})});
+  if(m==='b'&&!st.ram)A.forEach(r=>{if(r.kind==='L'&&r.me.includes('b')&&(!strict||has(r)))o.push({key:r.id,parts:[r],rice:!c.low})});
   if(lv){const L=A.filter(r=>r.kind==='L'&&(!strict||has(r))),V=A.filter(r=>r.kind==='V');
    L.forEach(l=>{if(!V.length)o.push({key:l.id,parts:[l],rice:l.rice&&!c.low});V.forEach(v=>o.push({key:l.id+'+'+v.id,parts:[l,v],rice:l.rice&&!c.low}))})}
   return o};
@@ -470,8 +471,8 @@ const lim=r=>r.kind==='V'||r.kind==='B'?3:2;
 function put(S,sl,o){sl.o=o;sl.rg=riceFor(o,sl);sl.ing=oIng(o,sl.rg);for(const id in sl.ing)S.need[id]=(S.need[id]||0)+sl.ing[id]*(sl.mul||S.P);o.parts.forEach(r=>S.used[uk(r)]=(S.used[uk(r)]||0)+1)}
 function take(S,sl){if(!sl.o)return;for(const id in sl.ing)S.need[id]-=sl.ing[id]*(sl.mul||S.P);sl.o.parts.forEach(r=>S.used[uk(r)]--)}
 function scoreAll(S,sl){
- const near=new Set(),dp=new Set(),fw=new Set(),w1=r=>r.n.split(' ')[0].toLowerCase();
- S.slots.forEach(x=>{if(x===sl||!x.o)return;if(Math.abs(x.di-sl.di)<=1)x.o.parts.forEach(r=>near.add(uk(r)));if(x.di===sl.di){const p=prot(x.o);if(p)dp.add(p);if(!ISB(x.m)&&x.m!=='f')x.o.parts.forEach(r=>fw.add(w1(r)))}});
+ const near=new Set(),dp=new Set(),fw=new Set(),sd=new Set(),w1=r=>r.n.toLowerCase().split(' ').slice(0,2).join(' ');
+ S.slots.forEach(x=>{if(x===sl||!x.o)return;if(Math.abs(x.di-sl.di)<=1)x.o.parts.forEach(r=>near.add(uk(r)));if(x.di===sl.di){const p=prot(x.o);if(p)dp.add(p);if(!ISB(x.m)&&x.m!=='f')x.o.parts.forEach(r=>{fw.add(w1(r));sd.add(uk(r))})}});
  const cp=new Set(st.cu),mul=sl.mul||S.P,fam=new Set();
  if(ISB(sl.m))S.slots.forEach(x=>{if(x.o&&x.di===sl.di&&!ISB(x.m))for(const id in x.ing)if(!STAPLE.includes(id))fam.add(id)});
  return (S.pool[sl.m]||[]).map(o=>{
@@ -479,7 +480,7 @@ function scoreAll(S,sl){
   let ph=0;for(const id in ing)if(S.c.pan.has(id)&&!STAPLE.includes(id))ph++;s+=0.6*Math.min(ph,3);
   o.parts.forEach(r=>{const u=S.used[uk(r)]||0;s-=u*2.2;if(u>=lim(r))s-=6;if(near.has(uk(r)))s-=2.5});
   const p=prot(o);if(p&&dp.has(p))s-=1.2;
-  if(!ISB(sl.m)&&sl.m!=='f'&&o.parts.some(r=>fw.has(w1(r))))s-=1.8;
+  if(!ISB(sl.m)&&sl.m!=='f'){if(o.parts.some(r=>sd.has(uk(r))))s-=12;else if(o.parts.some(r=>fw.has(w1(r))))s-=2.5}
   if(o.parts.length===2&&o.parts[0].cu.some(c=>o.parts[1].cu.includes(c)))s+=0.6;
   if(cp.size&&MEALS.includes(sl.m)&&o.parts.some(r=>r.cu.some(c=>cp.has(c))))s+=0.8;
   if(fam.size){let sh=0;for(const id in ing)if(fam.has(id))sh++;s+=0.6*Math.min(sh,3)}
@@ -492,7 +493,8 @@ function fixBudget(S){
  for(let g=0;g<90;g++){
   const cur=total(S);if(cur<=st.bud)break;let bst=null;
   S.slots.forEach((sl,i)=>{if(!sl.o)return;const keep=sl.o;take(S,sl);const base=total(S);
-   (S.pool[sl.m]||[]).forEach(o=>{if(o.key===keep.key||o.parts.some(r=>(S.used[uk(r)]||0)>=lim(r)))return;const sav=cur-(base+marg(S,oIng(o,riceFor(o,sl)),sl.mul));if(!bst||sav>bst.sav)bst={i,o,sav}});
+   const sd=new Set();if(!ISB(sl.m)&&sl.m!=='f')S.slots.forEach(x=>{if(x!==sl&&x.o&&x.di===sl.di&&!ISB(x.m)&&x.m!=='f')x.o.parts.forEach(r=>sd.add(uk(r)))});
+   (S.pool[sl.m]||[]).forEach(o=>{if(o.key===keep.key||o.parts.some(r=>(S.used[uk(r)]||0)>=lim(r)||sd.has(uk(r))))return;const sav=cur-(base+marg(S,oIng(o,riceFor(o,sl)),sl.mul));if(!bst||sav>bst.sav)bst={i,o,sav}});
    put(S,sl,keep)});
   if(!bst||bst.sav<=0.5)break;const sl=S.slots[bst.i];take(S,sl);put(S,sl,bst.o)}
  if(total(S)>st.bud)S.notes.push(`Dengan batasan yang dipilih, menu termurah yang bisa disusun masih ${rp(total(S))}, di atas budget ${rp(st.bud)}. Coba tambah budget, kurangi waktu makan, atau isi stok dapur.`)}
@@ -565,7 +567,7 @@ function dishArt(parts,rice){
 /* ===== UI ===== */
 const DIET_UI=[['', 'Tanpa batasan','Semua boleh','none'],['halal','Halal','Tanpa babi','halal'],['veg','Vegetarian','Tanpa daging & ikan','veg'],['vegan','Vegan','Hanya nabati','vegan'],['pesca','Pescatarian','Ikan ya, daging tidak','pesca'],['nored','Tanpa daging merah','Tanpa sapi & babi','nored'],['low','Rendah karbo','Tanpa nasi, sedikit tepung','low']];
 const ALG_UI=[['E','Telur','telur'],['D','Susu & keju','susu'],['N','Kacang tanah','kacang'],['K','Kedelai','tahu'],['G','Gluten','tepung'],['F','Ikan','kembung'],['S','Udang & seafood','udang']];
-const CU_UI={indo:['aygoreng','Sop, pecel'],padang:['rendang','Rendang, gulai'],jateng:['gudeg','Gudeg, krecek'],jatim:['rawon','Rawon, tahu tek'],sunda:['pepes','Pepes, karedok'],manado:['ayrica','Rica-rica, woku'],makassar:['konro','Konro, coto'],chindo:['capcay','Capcay, fuyunghai'],jajanan:['siomay','Siomay, risol'],western:['burger','Burger, steak'],italia:['carbonara','Carbonara, risotto'],jepang:['ramenshoyu','Ramen, katsu, kare'],korea:['tteokbokki','Tteokbokki, pajeon'],thai:['tomyum','Tom yum, pad thai'],sehat:['salad','Kukus, salad']};
+const CU_UI={indo:['aygoreng','Sop, pecel'],padang:['rendang','Rendang, gulai'],jateng:['gudeg','Gudeg, krecek'],jatim:['rawon','Rawon, tahu tek'],sunda:['pepes','Pepes, karedok'],manado:['ayrica','Rica-rica, woku'],makassar:['konro','Konro, coto'],chindo:['capcay','Capcay, fuyunghai'],jajanan:['siomay','Siomay, risol'],western:['burger','Burger, steak'],italia:['carbonara','Carbonara, risotto'],jepang:['ramenshoyu','Ramen, katsu, kare'],korea:['tteokbokki','Tteokbokki, pajeon'],thai:['tomyum','Tom yum, pad thai'],sehat:['salad','Kukus, salad'],betawi:['soto','Soto Betawi, kerak telor'],bali:['aygoreng','Betutu, sate lilit'],medan:['soto','Soto Medan, arsik'],palembang:['siomay','Pempek, tekwan'],aceh:['ayrica','Mie Aceh, kari'],banjar:['soto','Soto Banjar, ketupat']};
 const MEAL_UI0={f:['Buah','Cuci mulut','#f4b8c0'],b1:['MPASI pagi','','#f9d2e0'],b2:['MPASI siang','','#f9d2e0'],b3:['MPASI sore','','#f9d2e0'],b4:['Selingan bayi','','#fbe3ec'],b5:['Selingan bayi','','#fbe3ec'],b:['Sarapan','Cepat & boleh diulang','#f6d9a8'],l:['Makan siang','Lauk + sayur + nasi','#c6dd92'],d:['Makan malam','Menu utama keluarga','#f2ab72'],s:['Camilan','Opsional, sore hari','#f2bcb3']};
 const RAM_UI={b:['Sahur','Mengenyangkan, bisa disiapkan malam','#c9c3ef'],l:['Makan siang','Untuk yang tidak puasa (anak)','#c6dd92'],d:['Buka puasa','Menu utama setelah takjil','#f2ab72'],s:['Takjil','Kolak, es buah, gorengan','#f6d9a8']};
 const MEAL_UI=Object.assign({},MEAL_UI0),MEALN0=Object.assign({},MEALN),W0=Object.assign({},W),WRAM={b:.32,l:.15,d:.38,s:.15};
