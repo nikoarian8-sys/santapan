@@ -859,7 +859,7 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('change',e=>{if(e.target.id==='bud')e.target.value='Rp'+st.bud.toLocaleString('id-ID');if(e.target.id==='kcin'){if(!st.kcal)st.kcal=2000;render(true)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet!=null){sheet=null;render(true)}if(e.key==='Enter'&&e.target.id==='dq'&&dq.trim()){e.preventDefault();$('[data-act=disT]')?.click()}});
 window.__T={shareLink:()=>shareLink(),setR:x=>{R=x},build,setSt:s=>{st=Object.assign(DEF(),s);syncGrid()},total,get ING(){return ING},get RCP(){return RCP},get st(){return st},loadDB,recipeText,comps};
-render();fetchDB().then(()=>{try{const q=new URLSearchParams(location.search).get('p');track('buka',{dari_tautan:q?1:0});if(q&&DB){const o=b64d(q);R=restore(o);R.id=Date.now().toString(36);R.t=Date.now();savePlan();view='plan';try{history.replaceState(null,'',location.pathname)}catch(e){}}}catch(e){}render()});
+render();fetchDB().then(()=>{try{const q=new URLSearchParams(location.search).get('p');{const u=new URLSearchParams(location.search);track('buka',{dari_tautan:q?1:0,sumber:u.get('utm_source')||'',medium:u.get('utm_medium')||'',kampanye:u.get('utm_campaign')||''})}if(q&&DB){const o=b64d(q);R=restore(o);R.id=Date.now().toString(36);R.t=Date.now();savePlan();view='plan';try{history.replaceState(null,'',location.pathname)}catch(e){}}}catch(e){}render()});
 }
 </script>
 </body>
