@@ -243,7 +243,173 @@ function updatePrices() {
   const lu = ss.getSheetByName('Log_Update');
   lu.appendRow([new Date(), Object.keys(sources.bapanas || {}).length, Object.keys(sources.ipj || {}).length,
     Object.keys(out.result).length, out.held.length, out.failed.join(', '), notes.join(' | ')]);
+  try { hitungPergerakan(); } catch (e) { Logger.log('Pergerakan gagal: ' + e.message); }
   clearCache();
+}
+
+/* ============ UPDATE HARGA OLEH TIM (2 mingguan) ============
+   siapkanUpdateHarga()  : sekali saja. Membuat tab "Update_Harga" di DB Harga + pemicu tiap jam.
+   Tim cukup mengisi kolom HARGA BARU (harga per kemasan yang tertulis). Tiap jam skrip memindahkan
+   harga ke Harga_Terkini + Harga_Log, lalu mengosongkan kolom isian. Perubahan > 35% perlu dicentang "Yakin". */
+const UH_HEAD = ['Kelompok', 'Bahan', 'Kemasan standar', 'Harga terakhir (Rp/kemasan)', 'Dicek terakhir',
+  'HARGA BARU (Rp)', 'Ukuran dicek (g/ml, kosong = standar)', 'Yakin?', 'Tempat cek', 'Catatan', 'Status', 'id', 'gram_std'];
+const UH_TEMPAT = ['Pasar tradisional', 'Supermarket', 'Astro', 'Sayurbox', 'Segari', 'Tokopedia/Shopee', 'Lainnya'];
+
+function siapkanUpdateHarga() {
+  const ss = open_('DB_HARGA');
+  let sh = ss.getSheetByName('Update_Harga'); if (!sh) sh = ss.insertSheet('Update_Harga', 0);
+  isiUpdateHarga_(sh);
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'terapkanUpdateHarga').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('terapkanUpdateHarga').timeBased().everyHours(1).create();
+  Logger.log('Tab Update_Harga siap: ' + sheetUrl_(ss.getId()));
+}
+
+/** Bangun ulang daftar (mis. setelah ada bahan baru). Isian yang belum diproses tetap dipertahankan. */
+function isiUpdateHarga_(sh) {
+  const ss = sh.getParent();
+  const bahan = readTable_(ss.getSheetByName('Bahan')).filter(b => String(b.aktif) !== '0');
+  const cur = {}; readTable_(ss.getSheetByName('Harga_Terkini')).forEach(h => cur[h.bahan_id] = h);
+  const keep = {};
+  if (sh.getLastRow() > 2) sh.getRange(3, 1, sh.getLastRow() - 2, UH_HEAD.length).getValues().forEach(r => { if (r[5] !== '' || r[9] !== '') keep[r[11]] = r; });
+  const rows = bahan.filter(b => (cur[b.id] || {}).metode !== 'otomatis')
+    .sort((a, b) => String(a.kategori_nama).localeCompare(String(b.kategori_nama)) || String(a.nama).localeCompare(String(b.nama)))
+    .map(b => {
+      const h = cur[b.id] || {}, g = +b.satuan_beli || 1000, u = b.satuan || 'g';
+      const kem = g >= 1000 ? 'per ' + (g / 1000) + (u === 'ml' ? ' l' : ' kg') : 'per ' + g + ' ' + u;
+      const k = keep[b.id];
+      return [b.kategori_nama || b.kategori, b.nama, kem, h.harga_per_kg ? Math.round(+h.harga_per_kg * g / 1000) : '', h.tanggal || '',
+        k ? k[5] : '', k ? k[6] : '', k ? k[7] === true : false, k ? k[8] : '', k ? k[9] : '', '', b.id, g];
+    });
+  sh.clear(); sh.clearConditionalFormatRules();
+  sh.getRange(1, 1).setValue('Isi kolom HARGA BARU dengan harga per kemasan yang tertulis (contoh: 18500). Beda ukuran? Isi juga "Ukuran dicek". Harga masuk ke aplikasi otomatis dalam 1 jam.')
+    .setFontStyle('italic').setFontColor('#5f6f65');
+  sh.getRange(2, 1, 1, UH_HEAD.length).setValues([UH_HEAD]).setFontWeight('bold').setBackground('#e3f1dc').setWrap(true);
+  sh.getRange(2, 6, 1, 1).setBackground('#fde9a6');
+  if (rows.length) {
+    const n = rows.length, body = sh.getRange(3, 1, n, UH_HEAD.length);
+    body.setValues(rows);
+    sh.getRange(3, 6, n, 1).setBackground('#fff8dc').setNumberFormat('#,##0');
+    sh.getRange(3, 4, n, 1).setNumberFormat('#,##0').setFontColor('#5f6f65');
+    sh.getRange(3, 5, n, 1).setFontColor('#5f6f65');
+    sh.getRange(3, 8, n, 1).insertCheckboxes();
+    sh.getRange(3, 9, n, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(UH_TEMPAT, true).setAllowInvalid(true).build());
+    sh.getRange(3, 6, n, 2).setDataValidation(SpreadsheetApp.newDataValidation().requireNumberGreaterThan(0).setAllowInvalid(false)
+      .setHelpText('Isi angka saja, tanpa titik/Rp').build());
+    const old = sh.getRange(3, 5, n, 1);
+    sh.setConditionalFormatRules([SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied('=AND($E3<>"",TODAY()-DATEVALUE($E3)>21)').setFontColor('#c0392b').setBold(true).setRanges([old]).build()]);
+  }
+  sh.setFrozenRows(2); sh.setFrozenColumns(2);
+  sh.hideColumns(12, 2);
+  [150, 220, 110, 120, 100, 120, 130, 70, 150, 200, 260].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+}
+
+function terapkanUpdateHarga() {
+  const ss = open_('DB_HARGA'), sh = ss.getSheetByName('Update_Harga');
+  if (!sh || sh.getLastRow() < 3) return;
+  const tz = 'Asia/Jakarta', today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const rng = sh.getRange(3, 1, sh.getLastRow() - 2, UH_HEAD.length), vals = rng.getValues();
+  const curSh = ss.getSheetByName('Harga_Terkini');
+  const head = curSh.getRange(1, 1, 1, curSh.getLastColumn()).getValues()[0], col = n => head.indexOf(n);
+  const cur = curSh.getRange(2, 1, Math.max(1, curSh.getLastRow() - 1), head.length).getValues();
+  const idx = {}; cur.forEach((r, i) => idx[r[col('bahan_id')]] = i);
+  const logRows = [], touched = []; let changed = 0;
+  vals.forEach((r, ri) => {
+    const price = +r[5]; if (!price) return;
+    const id = r[11], g = +r[6] || +r[12] || 1000, perkg = Math.round(price / g * 1000);
+    const i = idx[id], lama = i != null ? +cur[i][col('harga_per_kg')] : 0;
+    const ch = lama ? perkg / lama - 1 : 0, pct = (ch >= 0 ? '+' : '') + Math.round(ch * 100) + '%';
+    if (lama && Math.abs(ch) > MAX_CHANGE && r[7] !== true) { r[10] = 'Ditahan: ' + pct + ' dari harga lama. Centang "Yakin?" bila benar.'; touched.push(ri); return; }
+    const src = 'Survei tim' + (r[8] ? ': ' + r[8] : '');
+    if (i != null) { cur[i][col('harga_per_kg')] = perkg; cur[i][col('tanggal')] = today; cur[i][col('sumber')] = src; cur[i][col('metode')] = 'manual'; }
+    else { const row = head.map(() => ''); row[col('bahan_id')] = id; row[col('nama')] = r[1]; row[col('harga_per_kg')] = perkg; row[col('tanggal')] = today; row[col('sumber')] = src; row[col('metode')] = 'manual'; idx[id] = cur.push(row) - 1; }
+    logRows.push([today, id, perkg, src, '', price + ' / ' + g, 'manual', r[9] || '']);
+    r[3] = Math.round(perkg * (+r[12] || 1000) / 1000); r[4] = today; r[5] = ''; r[6] = ''; r[7] = false; r[9] = '';
+    r[10] = '✓ Tersimpan ' + Utilities.formatDate(new Date(), tz, 'dd/MM HH:mm') + (lama ? ' (' + pct + ')' : ''); changed++; touched.push(ri);
+  });
+  // tulis hanya baris yang diproses, agar isian tim yang sedang diketik tidak tertimpa
+  touched.forEach(ri => sh.getRange(3 + ri, 4, 1, 8).setValues([vals[ri].slice(3, 11)]));
+  if (!changed) return;
+  curSh.getRange(2, 1, cur.length, head.length).setValues(cur);
+  const log = ss.getSheetByName('Harga_Log');
+  log.getRange(log.getLastRow() + 1, 1, logRows.length, logRows[0].length).setValues(logRows);
+  hitungPergerakan(); clearCache();
+}
+
+/** Opsional: pengingat email tiap 2 minggu (Senin pagi) ke alamat di Script Property TIM_HARGA (pisahkan dengan koma). */
+function pasangPengingatHarga() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'kirimPengingatHarga').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('kirimPengingatHarga').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).create();
+}
+function kirimPengingatHarga() {
+  const to = PropertiesService.getScriptProperties().getProperty('TIM_HARGA'); if (!to) return;
+  const week = +Utilities.formatDate(new Date(), 'Asia/Jakarta', 'w'); if (week % 2) return;
+  const ss = open_('DB_HARGA');
+  MailApp.sendEmail(to, 'Santapan: waktunya update harga', 'Halo tim, mohon isi harga terbaru di tab Update_Harga:\n' + sheetUrl_(ss.getId()) +
+    '\n\nIsi kolom HARGA BARU dengan harga per kemasan. Baris dengan tanggal merah sudah lebih dari 3 minggu belum dicek. Terima kasih!');
+}
+
+/* ============ PERGERAKAN HARGA ============
+   Membandingkan harga sekarang dengan ±1 bulan dan ±3 bulan lalu (dari Harga_Log), per bahan dan per kelompok.
+   Hasil: tab "Pergerakan" di DB Harga, dan ringkasan "tren" yang ikut dikirim ke aplikasi. */
+const TREN_KELOMPOK = {
+  unggas: { nama: 'Ayam & unggas', ids: ['ayam', 'dada', 'ati', 'bebek'] },
+  daging: { nama: 'Daging', ids: ['sapi', 'sapig', 'iga', 'kambing', 'buntut', 'hatisapi', 'kornet', 'bakso'] },
+  ikan: { nama: 'Ikan & seafood', kat: 'I' },
+  telur: { nama: 'Telur', ids: ['telur', 'puyuh'] },
+  cabai: { nama: 'Cabai & bawang', ids: ['cmk', 'cmb', 'crw', 'chj', 'bm', 'bp', 'bombay'] },
+  sayur: { nama: 'Sayuran', kat: 'S' },
+  buah: { nama: 'Buah', kat: 'B' },
+  beras: { nama: 'Beras', ids: ['beras', 'berasmerah', 'ketan'] }
+};
+
+function hitungPergerakan() {
+  const ss = open_('DB_HARGA'), D = 864e5, now = Date.now();
+  const bahan = {}; readTable_(ss.getSheetByName('Bahan')).forEach(b => bahan[b.id] = b);
+  const ser = {};
+  readTable_(ss.getSheetByName('Harga_Log')).forEach(r => {
+    if (!/^(ok|seed|manual)$/.test(String(r.status))) return;
+    const t = Date.parse(r.tanggal); if (isNaN(t) || !(+r.harga_per_kg > 0)) return;
+    (ser[r.bahan_id] = ser[r.bahan_id] || []).push([t, +r.harga_per_kg]);
+  });
+  const at = (s, days, minDays) => {   // harga terakhir pada/ sebelum (sekarang - days); minimal minDays lalu
+    const lim = now - days * D; let v = null;
+    s.forEach(([t, p]) => { if (t <= lim) v = [t, p]; });
+    if (!v && s.length && s[0][0] <= now - minDays * D) v = s[0];
+    return v;
+  };
+  const per = {};
+  Object.keys(ser).forEach(id => {
+    const s = ser[id].sort((a, b) => a[0] - b[0]), last = s[s.length - 1];
+    const m1 = at(s, 28, 21), m3 = at(s, 84, 70);
+    per[id] = { now: last[1], tgl: last[0], u30: m1 && m1[0] < last[0] ? last[1] / m1[1] - 1 : null, u90: m3 && m3[0] < last[0] ? last[1] / m3[1] - 1 : null };
+  });
+  const median = a => { if (!a.length) return null; a = a.slice().sort((x, y) => x - y); const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+  const kel = {};
+  Object.keys(TREN_KELOMPOK).forEach(k => {
+    const g = TREN_KELOMPOK[k], ids = g.ids || Object.keys(bahan).filter(id => bahan[id].kategori === g.kat);
+    const a30 = ids.map(id => per[id] && per[id].u30).filter(v => v != null), a90 = ids.map(id => per[id] && per[id].u90).filter(v => v != null);
+    kel[k] = { nama: g.nama, u30: median(a30), u90: median(a90), n: a30.length, ids };
+  });
+  const r2 = v => v == null ? null : Math.round(v * 1000) / 1000;
+  const tren = { tanggal: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd'), kelompok: {}, bahan: {} };
+  Object.keys(kel).forEach(k => { if (kel[k].u30 != null && kel[k].n >= 1) tren.kelompok[k] = { nama: kel[k].nama, u30: r2(kel[k].u30), u90: r2(kel[k].u90), ids: kel[k].ids }; });
+  Object.keys(per).forEach(id => { if (per[id].u30 != null) tren.bahan[id] = r2(per[id].u30); });
+  PropertiesService.getScriptProperties().setProperty('TREN', JSON.stringify(tren));
+
+  let sh = ss.getSheetByName('Pergerakan'); if (!sh) sh = ss.insertSheet('Pergerakan');
+  sh.clear();
+  const f = v => v == null ? '–' : (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
+  const out = [['Pergerakan harga · dihitung ' + tren.tanggal, '', '', '', ''], ['', '', '', '', ''], ['Kelompok', 'vs ±1 bulan lalu', 'vs ±3 bulan lalu', 'Jumlah bahan terukur', '']];
+  Object.keys(kel).forEach(k => out.push([kel[k].nama, f(kel[k].u30), f(kel[k].u90), kel[k].n, '']));
+  out.push(['', '', '', '', '']); out.push(['Bahan', 'Harga/kg sekarang', 'vs ±1 bulan lalu', 'vs ±3 bulan lalu', 'Terakhir diperbarui']);
+  Object.keys(per).sort((a, b) => Math.abs(per[b].u30 || 0) - Math.abs(per[a].u30 || 0))
+    .forEach(id => out.push([(bahan[id] || {}).nama || id, Math.round(per[id].now), f(per[id].u30), f(per[id].u90), Utilities.formatDate(new Date(per[id].tgl), 'Asia/Jakarta', 'yyyy-MM-dd')]));
+  sh.getRange(1, 1, out.length, 5).setValues(out);
+  sh.getRange('A1').setFontWeight('bold').setFontSize(14);
+  [3, 5 + Object.keys(kel).length].forEach(r => sh.getRange(r, 1, 1, 5).setFontWeight('bold').setBackground('#e3f1dc'));
+  sh.setFrozenRows(0); sh.setColumnWidth(1, 220);
+  return tren;
 }
 
 /* ============ STATISTIK & MASUKAN ============
@@ -418,7 +584,8 @@ function getDB_() {
     menu: readTable_(m.getSheetByName('Menu')),
     resep_bahan: readTable_(r.getSheetByName('Resep_Bahan')),
     resep_langkah: readTable_(r.getSheetByName('Resep_Langkah')),
-    varian: readTable_(r.getSheetByName('Varian'))
+    varian: readTable_(r.getSheetByName('Varian')),
+    tren: (() => { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('TREN') || 'null'); } catch (e) { return null; } })()
   };
   const txt = JSON.stringify(db), size = 90000, chunks = {};
   const count = Math.ceil(txt.length / size);
