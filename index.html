@@ -675,7 +675,7 @@ function home(){const feats=[['cart','Belanja praktis'],['book','Resep lengkap']
  <button class="hcta" data-act="start">${L.length?'Susun menu baru':'Susun menu'}<i>${ic('back')}</i></button>
  ${L.length?`<button class="hsec" data-act="openplan" data-v="${esc(L[0].id)}">Lanjutkan menu terakhir</button>`:''}
  <div class="feats" aria-hidden="true">${feats.map(([i,t])=>`<span>${ic('check')}${t}</span>`).join('')}</div>
- <a class="hres" href="/resep/">Lihat ${Math.floor(RCP.length/100)*100}+ resep</a>
+ <a class="hres" href="/resep/">${RCP.length>=100?`Lihat ${Math.floor(RCP.length/100)*100}+ resep`:`Lihat semua resep`}</a>
  ${L.length?`<h2 class="h3" style="text-align:start;max-width:480px;margin:28px auto 10px">Rencana tersimpan</h2><div class="plist">${L.map((p,i)=>`<div class="pr"><button class="op" data-act="openplan" data-v="${esc(p.id)}"><span class="pd">${pIso(migSt(p.st,p.t).start).getDate()}<br>${BLN[pIso(migSt(p.st,p.t).start).getMonth()]}</span><span><b>${i===0?'Menu terakhir · ':''}${rangeTxt(migSt(p.st,p.t))}</b><small>${p.n||''} kali masak · ${rp(p.total||0)}</small></span></button><button class="ib" data-act="delplan" data-v="${esc(p.id)}" aria-label="Hapus rencana ${fmtD(p.t)}">${ic('close')}</button></div>`).join('')}</div>`:''}
  </main>`}
 function wiz(){const n=step===7?st.pan.length:0;
