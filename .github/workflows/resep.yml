@@ -1,0 +1,23 @@
+name: Perbarui halaman resep
+on:
+  schedule:
+    - cron: '30 0 * * 1'   # Senin 07:30 WIB, setelah update harga mingguan
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['data/seed.json', 'build/gen_pages.py']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 build/gen_pages.py --api "https://script.google.com/macros/s/AKfycbzkv5zwUNzeZP6-2rgd0_x5YyeIw0UitTmViOcqDrfm6tNndUSO-JQeCVoiHSRWP69v/exec?action=db"
+      - run: |
+          git config user.name "santapan-bot"
+          git config user.email "santapan-bot@users.noreply.github.com"
+          git add resep sitemap.xml robots.txt
+          git diff --cached --quiet || (git commit -m "Perbarui halaman resep & harga" && git push)
