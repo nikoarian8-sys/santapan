@@ -217,20 +217,20 @@ def build(db):
         if not M:
             continue
         url = f'{SITE}/resep/gaya/{c}/'
-        title = f'{len(M)} Resep {CU_DESC[c].capitalize()} — Santapan'
-        desc = f'Kumpulan {len(M)} resep {CU_DESC[c]} dengan bahan, bumbu, waktu masak dan perkiraan biaya. Susun jadi menu seminggu sesuai budget di Santapan.'
+        title = f'Resep {CU_DESC[c][0].upper() + CU_DESC[c][1:]} — Santapan'
+        desc = f'Kumpulan resep {CU_DESC[c]} dengan bahan, bumbu, waktu masak dan perkiraan biaya. Susun jadi menu seminggu sesuai budget di Santapan.'
         body = (f'<nav class="crumb"><a href="/resep/">Resep</a></nav><h1>Resep {esc(nm)}</h1><p class="lead">{esc(desc)}</p>'
                 f'<a class="cta" href="/?utm_source=resep&amp;utm_medium=web&amp;utm_campaign=gaya-{c}">Susun menu seminggu {esc(nm)} →</a>'
                 f'<div class="grid">{"".join(card(x) for x in M)}</div>')
         write(os.path.join(out_dir, 'gaya', c, 'index.html'), page(title, desc, url, body, []))
         urls.append(url)
-        idx.append(f'<section><h2><a href="/resep/gaya/{c}/">{esc(nm)}</a> <small>{len(M)} resep</small></h2><div class="rel">'
+        idx.append(f'<section><h2><a href="/resep/gaya/{c}/">{esc(nm)}</a></h2><div class="rel">'
                    + ''.join(f'<a href="/resep/{slugs[x["id"]]}/">{esc(x["nama"])}</a>' for x in M) + '</div></section>')
     n = len(menus)
-    desc = f'{n} resep masakan rumahan Indonesia dan dunia, MPASI dan jajanan, lengkap dengan bumbu, cara masak dan perkiraan biaya. Susun jadi menu seminggu sesuai budget di Santapan.'
-    body = (f'<h1>Kumpulan {n} resep</h1><p class="lead">{esc(desc)}</p>'
+    desc = f'Resep masakan rumahan Indonesia dan dunia, MPASI dan jajanan, lengkap dengan bumbu, cara masak dan perkiraan biaya. Susun jadi menu seminggu sesuai budget di Santapan.'
+    body = (f'<h1>Kumpulan resep</h1><p class="lead">{esc(desc)}</p>'
             f'<a class="cta" href="/?utm_source=resep&amp;utm_medium=web&amp;utm_campaign=index">Susun menu seminggu →</a>' + ''.join(idx))
-    write(os.path.join(out_dir, 'index.html'), page(f'Kumpulan {n} Resep Masakan Rumahan — Santapan', desc, f'{SITE}/resep/', body, []))
+    write(os.path.join(out_dir, 'index.html'), page('Kumpulan Resep Masakan Rumahan — Santapan', desc, f'{SITE}/resep/', body, []))
     urls.insert(0, f'{SITE}/resep/')
     urls.insert(0, f'{SITE}/')
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(
