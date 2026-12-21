@@ -699,7 +699,7 @@ const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/
 const b64d=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
 function shareLink(){const o=planObj();delete o.total;delete o.n;o.st.pan=[];return location.origin+location.pathname+'?p='+b64e(o)}
 const fmtD=t=>new Date(t).toLocaleDateString('id-ID',{day:'numeric',month:'short'});
-function home(){const feats=[['cart','Belanja praktis'],['book','Resep lengkap'],['wallet','Sesuai budget']],L=loadPlans();
+function home(){const feats=[['cart','Gratis, tanpa login'],['book','Resep lengkap'],['wallet','Sesuai budget, sesuai selera']],L=loadPlans();
  return`${top()}<main class="body home"><img src="assets/logo-full.png" class="hlogo" alt="Santapan meal planner"><h1 class="q" style="margin-top:6px">Makan enak, belanja hemat.</h1><p class="sub" style="max-width:440px;margin:8px auto 24px">Bingung masak apa? Ceritakan rencana kamu dan kami buatkan rencana masak seminggu yang sesuai budget dan selera.</p>
  <button class="hcta" data-act="start">${L.length?'Susun menu baru':'Susun menu'}<i>${ic('back')}</i></button>
  ${L.length?`<button class="hsec" data-act="openplan" data-v="${esc(L[0].id)}">Lanjutkan menu terakhir</button>`:''}
