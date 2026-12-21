@@ -60,7 +60,7 @@ raw += [['agar','Agar-agar bubuk','P',715000,7,0,'',0],['andaliman','Andaliman',
  ['ragi','Ragi instan','P',200000,11,0,'',0],['sagu','Tepung sagu','K',15000,500,355,'',0],['salmon','Salmon fillet','I',300000,250,208,'F',0],
  ['sawip','Sawi putih','S',15000,500,16,'',0],['tketan','Tepung ketan','K',24000,500,361,'',0],['tortila','Tortila','K',90000,250,300,'G',0],
  ['tuna','Tuna kaleng','I',130000,150,116,'F',0],['wijen','Wijen','P',80000,100,573,'',0],['yogurt','Yogurt plain','T',50000,500,61,'D',0]]
-raw += [['kikil','Kikil sapi','D',80000,500,150,'MR',0],['telurikan','Telur ikan','I',120000,250,140,'F',0],['selaikacang','Selai kacang','N',100000,340,590,'N',0]]
+raw += [['kikil','Kikil sapi','D',45000,500,150,'MR',0],['telurikan','Telur ikan tenggiri','I',80000,250,140,'F',0],['selaikacang','Selai kacang','N',130000,500,590,'N',0]]
 SRC_OLD = {1: 'SP2KP Kemendag (DKI) 9 Des 2026', 2: 'SP2KP Kemendag (DKI) Sep 2026', 0: 'Estimasi manual'}
 
 # --- weekly price source mapping (verified endpoints, Dec 2026) ---
