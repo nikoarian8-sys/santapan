@@ -167,6 +167,7 @@ h1,h2,h3,p{margin:0}h1,h2{text-wrap:balance;line-height:1.12}
 .hpriv{margin:14px auto 0;max-width:320px;font-size:11.5px;color:var(--mut);opacity:.8}
 .hres{display:block;margin:18px auto 0;font-size:13px;color:var(--mut);text-decoration:underline;text-underline-offset:3px;width:max-content}
 .rate{display:flex;gap:8px}.rate button{flex:1;font-size:30px;min-height:58px;border-radius:16px;border:1.5px solid var(--line);background:var(--sur)}.rate button[aria-pressed=true]{background:var(--sel);border-color:var(--pri)}
+.qhelp{display:inline-grid;place-items:center;width:22px;height:22px;margin-inline-start:8px;border-radius:50%;border:1.5px solid var(--line);background:var(--sur);color:var(--mut);font-weight:600;font-size:13px;line-height:1;font-family:inherit;vertical-align:middle;cursor:pointer;padding:0}.qhelp:hover{color:var(--ink);border-color:var(--mut)}.lnk{background:none;border:0;padding:0;font:inherit;color:var(--pri);text-decoration:underline;cursor:pointer}
 .fbs textarea,.fbs input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--sur);color:var(--ink)}.fbs .bp[disabled]{opacity:.45}
 .algbox{margin-top:18px;padding:14px 14px 16px;border-radius:18px;background:#fdeae5;border:1.5px solid #f6cfc5}.algbox .h3{margin:0 0 2px}.algbox .sub{margin:0 0 10px;font-size:13px}.algbox .chip{background:#fff}
 .tile .art{width:64px;height:64px}
@@ -603,6 +604,8 @@ function applyRam(){MEALS.forEach(m=>{MEAL_UI[m]=st.ram?RAM_UI[m]:MEAL_UI0[m];ME
 const UID=(()=>{try{let u=localStorage.getItem('santapan.uid');if(!u){u=Math.random().toString(36).slice(2,10);localStorage.setItem('santapan.uid',u)}return u}catch(e){return'anon'}})(),SID=Math.random().toString(36).slice(2,8);
 function post(o){if(!API_URL||/localhost|127\.0\.0\.1|x\.test/.test(location.host))return;const b=JSON.stringify(Object.assign({uid:UID,sid:SID,t:new Date().toISOString(),ua:/iPhone|iPad/.test(navigator.userAgent)?'ios':/Android/.test(navigator.userAgent)?'android':'desktop',ref:document.referrer.slice(0,80),standalone:matchMedia('(display-mode: standalone)').matches?1:0},o));
  try{if(navigator.sendBeacon&&navigator.sendBeacon(API_URL,new Blob([b],{type:'text/plain'})))return}catch(e){}fetch(API_URL,{method:'POST',body:b,mode:'no-cors',keepalive:true}).catch(()=>{})}
+const DWELL=(()=>{let on=Date.now(),acc=0;const scr=()=>{try{return view==='wiz'?'langkah'+(step+1):view}catch(e){return''}};
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){acc+=Date.now()-on;if(acc>=3000)track('keluar',{detik:Math.round(acc/1000),layar:scr()});acc=0}else on=Date.now()})})();
 const VIS=(()=>{try{const t=new Date().toISOString().slice(0,10),f=localStorage.getItem('santapan.first')||t,n=+(localStorage.getItem('santapan.visits')||0)+1,lp=localStorage.getItem('santapan.lastplan')||'';localStorage.setItem('santapan.first',f);localStorage.setItem('santapan.visits',n);const d=a=>a?Math.round((new Date(t)-new Date(a))/864e5):'';return{kunjungan_ke:n,hari_sejak_pertama:d(f),hari_sejak_rencana:d(lp)}}catch(e){return{}}})();
 const seen=new Set();function track(ev,data,once){if(once){if(seen.has(ev))return;seen.add(ev)}post({type:'ev',ev,data:data?JSON.stringify(data):''})}
 const planSum=()=>({orang:st.ad+'+'+st.ki,bayi:st.bayi?st.btahap:'',hari:st.len,diet:st.diet.join('|'),alergi:st.alg.join('|'),gaya:st.cu.join('|'),budget:st.bud,total:R?Math.round(total(R)):0,ramadan:st.ram,buah:st.fruit,kosong:R?R.slots.filter(x=>!x.o).length:0});
@@ -704,8 +707,24 @@ function home(){const feats=[['cart','Belanja praktis'],['book','Resep lengkap']
  <a class="hres" href="/resep/">Lihat semua resep</a>
  ${L.length?`<h2 class="h3" style="text-align:start;max-width:480px;margin:28px auto 10px">Rencana tersimpan</h2><div class="plist">${L.map((p,i)=>`<div class="pr"><button class="op" data-act="openplan" data-v="${esc(p.id)}"><span class="pd">${pIso(migSt(p.st,p.t).start).getDate()}<br>${BLN[pIso(migSt(p.st,p.t).start).getMonth()]}</span><span><b>${i===0?'Menu terakhir · ':''}${rangeTxt(migSt(p.st,p.t))}</b><small>${p.n||''} kali masak · ${rp(p.total||0)}</small></span></button><button class="ib" data-act="delplan" data-v="${esc(p.id)}" aria-label="Hapus rencana ${fmtD(p.t)}">${ic('close')}</button></div>`).join('')}</div>`:''}
  </main>`}
+const KONTAK='';
+const HELP=['Masukkan berapa orang yang biasanya ikut makan. Dewasa dihitung satu porsi penuh, anak sekitar 0,6 porsi. Kalau ada bayi 6–23 bulan, Santapan menyiapkan menu MPASI terpisah yang bahannya diusahakan sama dengan masakan keluarga, jadi belanjanya tidak dobel.',
+'Pilih tanggal mulai, berapa hari yang mau direncanakan, dan waktu makan yang kamu masak sendiri. Kalau makan siang biasanya beli di luar, matikan saja. Pilih "Kerja / libur" bila jadwal hari kerja dan akhir pekan berbeda.',
+'Pilih alat yang ada di dapur kamu. Kami hanya akan merekomendasikan menu yang bisa dimasak dengan alat yang tersedia. Contohnya, tanpa oven tidak akan muncul menu yang harus dipanggang di oven.',
+'Pola makan menentukan bahan yang boleh muncul. Contohnya, Halal tidak akan pernah memunculkan babi atau bahan beralkohol. Alergi lebih ketat: bahan yang ditandai tidak akan muncul di menu mana pun, termasuk sebagai bumbu.',
+'Pilih gaya masakan yang paling sering kamu masak. Gaya ini akan diutamakan, tapi untuk sarapan atau lauk pendamping kadang tetap dipilih dari gaya lain agar pilihannya cukup. Kosongkan bila ingin semua gaya.',
+'Tidak wajib. Bila diisi, porsi nasi disesuaikan agar total per hari mendekati target. Angkanya perkiraan untuk satu orang dewasa, bukan pengganti saran ahli gizi.',
+'Tandai bahan yang tidak disukai di rumah. Menu yang memakai bahan ini tidak akan muncul. Bedanya dengan alergi: ini cukup untuk urusan selera, misalnya tidak suka pedas atau tidak suka terong.',
+'Cek bahan yang sudah ada di dapur dan kulkas kamu. Bahan yang sudah tersedia tidak akan kami masukkan ke daftar belanja, dan menu yang memakainya diutamakan supaya stok terpakai.',
+'Masukkan uang belanja untuk periode ini. Santapan menghitung dari harga pasar Jakarta terbaru dan menyusun menu agar total belanja tidak melebihi budget. Harga di pasar atau toko langgananmu bisa sedikit berbeda.'];
+let hlp=null;
+function helpHTML(){return`<div class="shbg an" data-act="hlpclose"><div class="sheet fbs" role="dialog" aria-modal="true" aria-label="Penjelasan"><div class="sbody">
+ <button class="ib" style="float:right" data-act="hlpclose" aria-label="Tutup">${ic('close')}</button><h2>${STEPS[hlp]}</h2>
+ <p class="sub" style="margin:10px 0 16px;text-align:start">${HELP[hlp]}</p>
+ <p class="cap" style="text-align:start">Masih bingung? ${KONTAK?`Kirim pertanyaan ke <a href="mailto:${KONTAK}">${KONTAK}</a>`:`<button class="lnk" data-act="fb">Kirim pertanyaan atau masukan</button>`}</p>
+ <button class="bp" style="width:100%;margin-top:18px" data-act="hlpclose">Mengerti</button></div></div></div>`}
 function wiz(){const n=step===7?st.pan.length:0;
- return`${top()}<main class="body">${S_[step]()}${err?`<p class="err">${esc(err)}</p>`:''}</main><div class="cta">${step<8?`<button class="bp" data-act="next">${step===7?(n?`Lanjut · ${n} dipilih`:'Lewati'):'Lanjut'}</button>`:`<button class="bp" data-act="make">Susun menu</button>`}</div>`}
+ return`${top()}<main class="body">${S_[step]().replace('</h1>',`<button class="qhelp" data-act="help" aria-label="Penjelasan langkah ini">?</button></h1>`)}${err?`<p class="err">${esc(err)}</p>`:''}</main><div class="cta">${step<8?`<button class="bp" data-act="next">${step===7?(n?`Lanjut · ${n} dipilih`:'Lewati'):'Lanjut'}</button>`:`<button class="bp" data-act="make">Susun menu</button>`}</div>`}
 
 const GEN=['Membaca harga pasar minggu ini','Memilih resep yang cocok','Menghitung belanjaan','Mengecek budget','Merapikan menu'];
 function gen(k){const veg=['tomat','wortel','cmk','brokoli','pisang','jagung','terong','telur'];
@@ -774,7 +793,7 @@ function recipeText(s,n){return comps(s).map(c=>`*${c.r.n}* (${n} porsi)\n`+c.r.
 
 function dbv(){const list=Object.values(ING).filter(i=>(!dbc||i.c===dbc)&&(!dbq||i.n.toLowerCase().includes(dbq.toLowerCase())));
  const now=Date.now(),old=i=>i.tgl&&now-Date.parse(i.tgl)>35*864e5,auto=list.filter(i=>i.met==='otomatis').length;
- return`${top()}<main class="body"><h1 class="q">Database bahan</h1><p class="sub">${Object.keys(ING).length} bahan · ${RCP.length} resep · ${Object.values(ING).filter(i=>i.met==='otomatis').length} harga diperbarui otomatis tiap minggu dari Panel Harga Bapanas dan Info Pangan Jakarta. Harga lain diisi manual dan ditandai bila lebih dari 5 minggu.</p>
+ return`${top()}<main class="body"><h1 class="q">Database bahan</h1><p class="sub">Sebagian harga diperbarui otomatis tiap minggu dari data pasar Jakarta. Harga lain diisi manual oleh tim dan ditandai bila lebih dari 5 minggu.</p>
  <div class="search">${ic('search')}<input id="dbq" placeholder="Cari bahan…" value="${esc(dbq)}" autocomplete="off"></div>
  <div class="pills"><button data-act="dbc" data-v="" ${pressed(!dbc)}>Semua</button>${Object.entries(CAT).map(([k,v])=>`<button data-act="dbc" data-v="${k}" ${pressed(dbc===k)}>${v}</button>`).join('')}</div>
  <div class="scroll"><table class="t stack"><thead><tr><th>Bahan</th><th class="r">Harga per kg/L</th><th class="r">Beli per</th><th class="r">kkal/100 g</th><th>Sumber & tanggal</th></tr></thead><tbody>
@@ -793,7 +812,7 @@ function render(keep){applyRam();const y=scrollY;if(view==='wiz')track('step'+(s
  if(!DB){a.innerHTML=top()+`<main class="body gen"><p class="sub">${esc(DBERR||'Memuat database…')}</p></main>`;return}
  a.innerHTML=view==='home'?home():view==='wiz'?wiz():view==='gen'?gen(genK):view==='db'?dbv():plan();
  const shY=document.querySelector('.sheet')?.scrollTop||0;
- if(fb)a.insertAdjacentHTML('beforeend',fbHTML());if(sheet!=null&&R){a.insertAdjacentHTML('beforeend',sheetHTML());const sh=document.querySelector('.sheet');if(sh&&keep)sh.scrollTop=shY}
+ if(hlp!=null&&!fb)a.insertAdjacentHTML('beforeend',helpHTML());if(fb)a.insertAdjacentHTML('beforeend',fbHTML());if(sheet!=null&&R){a.insertAdjacentHTML('beforeend',sheetHTML());const sh=document.querySelector('.sheet');if(sh&&keep)sh.scrollTop=shY}
  document.body.style.overflow=sheet!=null||fb?'hidden':'';
  if(keep)scrollTo(0,y);
  if(view==='wiz'&&step===8)calcMin()}
@@ -872,7 +891,9 @@ document.addEventListener('click',e=>{
   case'tab':view=v;sheet=null;keep=false;break;
   case'open':{const x=R.slots[+b.dataset.i];track('resep',x&&x.o?{id:x.o.parts.map(r=>r.id).join('+'),waktu:x.m}:null)}sheet=+b.dataset.i;sheetAn=true;sv=0;stab='bahan';break;
   case'close':sheet=null;break;
-  case'fb':fb={r:0};break;
+  case'fb':fb={r:0};hlp=null;break;
+  case'help':hlp=step;track('bantuan',{step:step+1});break;
+  case'hlpclose':if(b.classList.contains('shbg')&&e.target!==b)return;hlp=null;break;
   case'fbclose':if(b.classList.contains('shbg')&&e.target!==b)return;fb=null;break;
   case'fbr':fb.t=$('#fbt')?.value||'';fb.c=$('#fbc')?.value||'';fb.r=+v;break;
   case'fbsend':post({type:'fb',rating:fb.r,pesan:($('#fbt')?.value||'').slice(0,2000),kontak:($('#fbc')?.value||'').slice(0,120),data:JSON.stringify(planSum())});fb={sent:1};break;

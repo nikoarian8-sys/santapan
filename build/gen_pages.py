@@ -264,7 +264,8 @@ footer{text-align:center;color:#6b7a70;font-size:13px;padding:30px 20px;border-t
 BEACON = r'''<script>(function(){try{var A='https://script.google.com/macros/s/AKfycbzkv5zwUNzeZP6-2rgd0_x5YyeIw0UitTmViOcqDrfm6tNndUSO-JQeCVoiHSRWP69v/exec';if(!/santapan\.id$/.test(location.hostname))return;
 var u=localStorage.getItem('santapan.uid');if(!u){u=Math.random().toString(36).slice(2,10);localStorage.setItem('santapan.uid',u)}var q=new URLSearchParams(location.search);
 var b=JSON.stringify({type:'ev',ev:'halaman_resep',uid:u,sid:'web',t:new Date().toISOString(),ua:/iPhone|iPad/.test(navigator.userAgent)?'ios':/Android/.test(navigator.userAgent)?'android':'desktop',ref:document.referrer.slice(0,80),data:JSON.stringify({halaman:location.pathname,sumber:q.get('utm_source')||''})});
-navigator.sendBeacon&&navigator.sendBeacon(A,new Blob([b],{type:'text/plain'}))}catch(e){}})()</script>'''
+navigator.sendBeacon&&navigator.sendBeacon(A,new Blob([b],{type:'text/plain'}));
+var on=Date.now(),acc=0;document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){acc+=Date.now()-on;if(acc>=3000){var k=JSON.parse(b);k.ev='keluar';k.data=JSON.stringify({detik:Math.round(acc/1000),layar:location.pathname});navigator.sendBeacon(A,new Blob([JSON.stringify(k)],{type:'text/plain'}))}acc=0}else on=Date.now()})}catch(e){}})()</script>'''
 
 
 def page(title, desc, url, body, ld):

@@ -501,12 +501,39 @@ function buatDashboard() {
   });
 
   const w = win(28);
-  sec('Corong pertanyaan · 28 hari (pengguna unik)');
-  kv('Buka aplikasi', uniq(w, 'buka'));
-  kv('Mulai susun menu', uniq(w, 'start'));
-  ['Penghuni', 'Jadwal', 'Alat masak', 'Pola makan & alergi', 'Gaya masakan', 'Kalori', 'Tidak suka', 'Stok dapur', 'Budget']
-    .forEach((nm, i) => kv('Langkah ' + (i + 1) + ' · ' + nm, uniq(w, 'step' + (i + 1))));
-  kv('Rencana jadi', uniq(w, 'plan'));
+  // ---- Corong: berapa yang lanjut, di mana berhenti, berapa lama, di mana minta penjelasan
+  const med = a => { a = a.filter(x => x != null && !isNaN(x)).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
+  const dtk = v => v == null ? '-' : v < 90 ? Math.round(v) + ' dtk' : (v / 60).toFixed(1).replace('.', ',') + ' mnt';
+  const ses = {};
+  w.forEach(r => { (ses[r.uid] = ses[r.uid] || []).push(r); });
+  const first = (rs, ev) => { const x = rs.filter(r => r.ev === ev); return x.length ? Math.min.apply(null, x.map(r => r.t.getTime())) : null; };
+  const appOpen = new Set(w.filter(r => r.ev === 'buka').map(r => r.uid));
+  const did = new Set(w.filter(r => r.ev !== 'buka' && r.ev !== 'keluar' && r.ev !== 'halaman_resep').map(r => r.uid));
+  const bounced = [...appOpen].filter(u => !did.has(u)).length;
+  sec('Corong susun menu · 28 hari');
+  kv('Buka aplikasi (pengguna unik)', appOpen.size);
+  kv('Pergi tanpa menekan apa pun (bounce)', bounced + ' (' + pct(bounced, appOpen.size) + ')');
+  const NM = ['Penghuni', 'Jadwal', 'Alat masak', 'Pola makan & alergi', 'Gaya masakan', 'Kalori', 'Tidak suka', 'Stok dapur', 'Budget'];
+  const started = uniq(w, 'start'); kv('Mulai susun menu', started + ' (' + pct(started, appOpen.size) + ' dari yang buka)');
+  const help = {}; w.filter(r => r.ev === 'bantuan').forEach(r => { const k = +r.d.step || 0; help[k] = (help[k] || 0) + 1; });
+  let prev = started;
+  NM.forEach((nm, i) => {
+    const n = uniq(w, 'step' + (i + 1)), nx = i < 8 ? 'step' + (i + 2) : 'plan';
+    const times = Object.keys(ses).map(u => { const a = first(ses[u], 'step' + (i + 1)), b = first(ses[u], nx); return a != null && b != null && b >= a && b - a < 30 * 60e3 ? (b - a) / 1000 : null; });
+    kv('Langkah ' + (i + 1) + ' · ' + nm, n + ' orang · ' + pct(n, started) + ' dari yang mulai · hilang ' + (prev ? Math.max(0, prev - n) : 0) + ' · ±' + dtk(med(times)) + (help[i + 1] ? ' · ? ditekan ' + help[i + 1] + '×' : ''));
+    prev = n;
+  });
+  const done = uniq(w, 'plan'); kv('Rencana jadi', done + ' orang · ' + pct(done, started) + ' dari yang mulai · ' + pct(done, appOpen.size) + ' dari yang buka');
+
+  // ---- Lama tinggal (dikirim saat layar ditutup / pindah aplikasi)
+  const kel = w.filter(r => r.ev === 'keluar' && +r.d.detik > 0);
+  const kApp = kel.filter(r => !String(r.d.layar || '').startsWith('/')), kWeb = kel.filter(r => String(r.d.layar || '').startsWith('/'));
+  sec('Lama tinggal · 28 hari');
+  kv('Lama di aplikasi per kunjungan (median)', dtk(med(kApp.map(r => +r.d.detik))) + ' (' + kApp.length + ' kunjungan)');
+  kv('Lama di halaman resep (median)', dtk(med(kWeb.map(r => +r.d.detik))) + ' (' + kWeb.length + ' kunjungan)');
+  kv('Layar terakhir sebelum pergi (aplikasi)', top(kApp, r => r.d.layar, 8).map(e => e[0] + ' ' + e[1]).join(', ') || '-');
+  const byPage = {}; kWeb.forEach(r => { const p = String(r.d.layar).replace(/^\/resep\/|\/$/g, '') || 'resep'; (byPage[p] = byPage[p] || []).push(+r.d.detik); });
+  kv('Halaman resep paling lama dibaca (median)', Object.entries(byPage).filter(e => e[1].length >= 2).map(e => [e[0], med(e[1])]).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0] + ' ' + dtk(e[1])).join(', ') || '-');
 
   const plans = w.filter(r => r.ev === 'plan');
   const split = v => String(v || '').split('|').filter(String);
