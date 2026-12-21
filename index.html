@@ -167,6 +167,7 @@ h1,h2,h3,p{margin:0}h1,h2{text-wrap:balance;line-height:1.12}
 .hpriv{margin:14px auto 0;max-width:320px;font-size:11.5px;color:var(--mut);opacity:.8}
 .hres{display:block;margin:18px auto 0;font-size:13px;color:var(--mut);text-decoration:underline;text-underline-offset:3px;width:max-content}
 .rate{display:flex;gap:8px}.rate button{flex:1;font-size:30px;min-height:58px;border-radius:16px;border:1.5px solid var(--line);background:var(--sur)}.rate button[aria-pressed=true]{background:var(--sel);border-color:var(--pri)}
+.hpriv a{color:inherit;text-decoration:underline}
 .qhelp{display:inline-grid;place-items:center;width:22px;height:22px;margin-inline-start:8px;border-radius:50%;border:1.5px solid var(--line);background:var(--sur);color:var(--mut);font-weight:600;font-size:13px;line-height:1;font-family:inherit;vertical-align:middle;cursor:pointer;padding:0}.qhelp:hover{color:var(--ink);border-color:var(--mut)}.lnk{background:none;border:0;padding:0;font:inherit;color:var(--pri);text-decoration:underline;cursor:pointer}
 .fbs textarea,.fbs input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--sur);color:var(--ink)}.fbs .bp[disabled]{opacity:.45}
 .algbox{margin-top:18px;padding:14px 14px 16px;border-radius:18px;background:#fdeae5;border:1.5px solid #f6cfc5}.algbox .h3{margin:0 0 2px}.algbox .sub{margin:0 0 10px;font-size:13px}.algbox .chip{background:#fff}
@@ -705,9 +706,10 @@ function home(){const feats=[['cart','Belanja praktis'],['book','Resep lengkap']
  <div class="feats" aria-hidden="true">${feats.map(([i,t])=>`<span>${ic('check')}${t}</span>`).join('')}</div>
  <p class="hpriv">Santapan mencatat pemakaian secara anonim (tanpa nama atau kontak) untuk memperbaiki aplikasi.</p>
  <a class="hres" href="/resep/">Lihat semua resep</a>
+ <p class="hpriv">Untuk pertanyaan, kirim ke <a href="mailto:${KONTAK}">${KONTAK}</a></p>
  ${L.length?`<h2 class="h3" style="text-align:start;max-width:480px;margin:28px auto 10px">Rencana tersimpan</h2><div class="plist">${L.map((p,i)=>`<div class="pr"><button class="op" data-act="openplan" data-v="${esc(p.id)}"><span class="pd">${pIso(migSt(p.st,p.t).start).getDate()}<br>${BLN[pIso(migSt(p.st,p.t).start).getMonth()]}</span><span><b>${i===0?'Menu terakhir · ':''}${rangeTxt(migSt(p.st,p.t))}</b><small>${p.n||''} kali masak · ${rp(p.total||0)}</small></span></button><button class="ib" data-act="delplan" data-v="${esc(p.id)}" aria-label="Hapus rencana ${fmtD(p.t)}">${ic('close')}</button></div>`).join('')}</div>`:''}
  </main>`}
-const KONTAK='';
+const KONTAK='hello@santapan.id';
 const HELP=['Masukkan berapa orang yang biasanya ikut makan. Dewasa dihitung satu porsi penuh, anak sekitar 0,6 porsi. Kalau ada bayi 6–23 bulan, Santapan menyiapkan menu MPASI terpisah yang bahannya diusahakan sama dengan masakan keluarga, jadi belanjanya tidak dobel.',
 'Pilih tanggal mulai, berapa hari yang mau direncanakan, dan waktu makan yang kamu masak sendiri. Kalau makan siang biasanya beli di luar, matikan saja. Pilih "Kerja / libur" bila jadwal hari kerja dan akhir pekan berbeda.',
 'Pilih alat yang ada di dapur kamu. Kami hanya akan merekomendasikan menu yang bisa dimasak dengan alat yang tersedia. Contohnya, tanpa oven tidak akan muncul menu yang harus dipanggang di oven.',

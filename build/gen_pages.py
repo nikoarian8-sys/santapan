@@ -276,7 +276,7 @@ def page(title, desc, url, body, ld):
 <link rel="icon" href="/assets/favicon.png"><meta name="theme-color" content="#faf8f2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/resep/resep.css?v=1">{lds}</head><body><header><a href="/"><img src="/assets/logo-mark.png" alt="">Santapan</a></header><main>{body}</main>
-{BEACON}<footer>Santapan · rencana masak seminggu sesuai budget dan selera · <a href="/">santapan.id</a> · <a href="/resep/">Semua resep</a></footer></body></html>'''
+{BEACON}<footer>Santapan · rencana masak seminggu sesuai budget dan selera · <a href="/">santapan.id</a> · <a href="/resep/">Semua resep</a><br>Untuk pertanyaan, kirim ke <a href="mailto:hello@santapan.id">hello@santapan.id</a></footer></body></html>'''
 
 
 def write(p, s):
