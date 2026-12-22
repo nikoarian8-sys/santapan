@@ -383,10 +383,11 @@ async function fetchDB(){
  if(cached){loadDB(cached);render()}
  const get=async u=>{try{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)return null;const d=await r.json();return d&&d.bahan?d:null}catch(e){reportFail(e,'load menu data');return null}};
  // Tampilkan secepatnya: data bawaan (seed.json, cepat) dulu, database live (Apps Script, bisa 3–10 dtk) menyusul di latar
- const seedP=get('data/seed.json'),apiP=API_URL?get(API_URL+'?action=db'):Promise.resolve(null);
+ // database live disalin tiap pagi ke data/live.json oleh GitHub Action (cepat); Apps Script hanya cadangan
+ const seedP=get('data/seed.json'),apiP=get('data/live.json').then(d=>d||(API_URL?get(API_URL+'?action=db'):null));
  if(!cached){const sd=await seedP;if(sd){loadDB(sd);cached=sd}}
  const bg=(async()=>{const [api,seed]=await Promise.all([apiP,seedP]);
-  if(API_URL&&!api&&seed)reportErr('Menu server did not answer; the app used its built-in menu data','load menu data');
+  if(!api&&seed)reportErr('Live menu data (live.json and menu server) could not be loaded; the app used its built-in menu data','load menu data');
   const d=api&&seed?mergeDB(api,seed):(api||seed);if(!d)return;
   try{localStorage.setItem('menuSeminggu.db',JSON.stringify(d))}catch(e){}
   // ganti data hanya bila belum ada rencana yang sedang dibuka, agar menu di layar tidak berubah

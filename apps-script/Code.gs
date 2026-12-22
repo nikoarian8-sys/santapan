@@ -17,7 +17,7 @@
 
 const SEED_URL_DEFAULT = 'https://raw.githubusercontent.com/nikoarian8-sys/santapan/main/data/seed.json';
 const CACHE_KEY = 'ms_db_v1';
-const CACHE_SECONDS = 1800;
+const CACHE_SECONDS = 21600; // 6 jam (maksimum CacheService); setiap update harga/menu sudah memanggil clearCache()
 const MAX_CHANGE = 0.35; // perubahan harga > 35% minggu ke minggu ditahan untuk dicek manual
 
 const SCHEMA = {
@@ -635,6 +635,17 @@ function clearCache() {
   const c = CacheService.getScriptCache();
   const n = +c.get(CACHE_KEY + '_n') || 0;
   c.removeAll([CACHE_KEY + '_n'].concat(Array.from({ length: n }, (_, i) => CACHE_KEY + '_' + i)));
+  try { getDB_(); } catch (e) { /* diisi ulang saat permintaan berikutnya */ }
+}
+
+/** Dipanggil tiap jam oleh pemicu: isi ulang cache bila sudah kosong, supaya server selalu cepat menjawab. */
+function hangatkanCache() { getDB_(); }
+
+/** Jalankan SEKALI: pasang pemicu tiap jam untuk hangatkanCache. */
+function pasangPemanasCache() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'hangatkanCache').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('hangatkanCache').timeBased().everyHours(1).create();
+  hangatkanCache();
 }
 
 /* ============ UTIL ============ */

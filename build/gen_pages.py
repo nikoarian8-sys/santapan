@@ -39,8 +39,11 @@ def load(api_url=None):
     if not api_url:
         return seed
     try:
-        with urllib.request.urlopen(api_url, timeout=60) as r:
-            live = json.loads(r.read().decode('utf-8'))
+        if os.path.exists(api_url):
+            live = json.load(open(api_url, encoding='utf-8'))
+        else:
+            with urllib.request.urlopen(api_url, timeout=60) as r:
+                live = json.loads(r.read().decode('utf-8'))
         if not live.get('menu'):
             raise ValueError('empty')
     except Exception as e:

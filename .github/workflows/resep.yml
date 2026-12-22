@@ -1,13 +1,15 @@
-name: Perbarui halaman resep
+name: Perbarui database live & halaman resep
 on:
   schedule:
-    - cron: '30 0 * * 1'   # Senin 07:30 WIB, setelah update harga mingguan
+    - cron: '30 23 * * *'   # tiap hari 06:30 WIB (Senin: setelah update harga 06:00)
   workflow_dispatch: {}
   push:
     branches: [main]
     paths: ['data/seed.json', 'build/gen_pages.py']
 permissions:
   contents: write
+env:
+  API: https://script.google.com/macros/s/AKfycbzkv5zwUNzeZP6-2rgd0_x5YyeIw0UitTmViOcqDrfm6tNndUSO-JQeCVoiHSRWP69v/exec
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,9 +17,33 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: python3 build/gen_pages.py --api "https://script.google.com/macros/s/AKfycbzkv5zwUNzeZP6-2rgd0_x5YyeIw0UitTmViOcqDrfm6tNndUSO-JQeCVoiHSRWP69v/exec?action=db"
+      - name: Ambil database live (dengan percobaan ulang)
+        run: |
+          ok=0
+          for i in 1 2 3 4 5; do
+            if curl -sSL --max-time 120 "$API?action=db" -o /tmp/live.json && python3 -c "import json;d=json.load(open('/tmp/live.json'));assert d.get('menu') and d.get('bahan')"; then ok=1; break; fi
+            echo "Percobaan $i gagal, ulang 30 detik lagi"; sleep 30
+          done
+          if [ $ok = 1 ]; then
+            python3 - <<'PY'
+          import json, os
+          new = json.load(open('/tmp/live.json'))
+          old = json.load(open('data/live.json')) if os.path.exists('data/live.json') else None
+          strip = lambda d: {k: v for k, v in d.items() if k != 'meta'}
+          if old is None or strip(old) != strip(new):
+              json.dump(new, open('data/live.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+              print('live.json diperbarui')
+          else:
+              print('live.json tidak berubah')
+          PY
+          else
+            echo "::warning::Apps Script tidak menjawab; live.json lama tetap dipakai"
+          fi
+      - name: Status update harga
+        run: curl -sSL --max-time 120 "$API?action=status" | head -c 4000 || true
+      - run: python3 build/gen_pages.py --api data/live.json
       - run: |
           git config user.name "santapan-bot"
           git config user.email "santapan-bot@users.noreply.github.com"
-          git add resep sitemap.xml robots.txt
-          git diff --cached --quiet || (git commit -m "Perbarui halaman resep & harga" && git pull --rebase && git push)
+          git add data/live.json resep sitemap.xml robots.txt 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Perbarui database live & halaman resep" && git pull --rebase && git push)
