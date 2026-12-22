@@ -81,7 +81,8 @@ MAP = [
  ('minyak','bapanas',38,'Minyak Goreng Kemasan',1),('minyak','ipj',116,'Minyak Goreng Kemasan Premium',1),
  ('tepung','bapanas',108,'Tepung Terigu Kemasan',1),('tepung','ipj',19,'Tepung Terigu',1),
  ('kembung','bapanas',104,'Ikan Kembung',1),('kembung','ipj',120,'Ikan Kembung',1),
- ('tongkol','bapanas',105,'Ikan Tongkol',1),
+ ('tongkol','turunan','kembung','Turunan: 0,95 × ikan kembung (Bapanas tidak bisa diakses)',0.95),('tongkol','bapanas',105,'Ikan Tongkol',1),
+ ('ikanmas','ipj',29,'Ikan Mas',1),
  ('garam','bapanas',107,'Garam Konsumsi',1),('garam','ipj',20,'Garam Dapur (per 250 g)',4),
  ('kentang','ipj',21,'Kentang (sedang)',1),('tomat','ipj',22,'Tomat Buah',1),
  ('kelapa','ipj',23,'Kelapa Kupas (per butir, ±400 g parut)',2.5),
@@ -121,6 +122,10 @@ seen = {}
 for r in sumber:
     seen[r['bahan_id']] = seen.get(r['bahan_id'], 0) + 1
     r['prioritas'] = seen[r['bahan_id']]
+# tongkol: turunan dicoba lebih dulu daripada baris Bapanas yang sudah ada di Sheet (Bapanas memblokir server Google)
+for r in sumber:
+    if r['bahan_id'] == 'tongkol' and r['sumber'] == 'turunan':
+        r['prioritas'] = 0
 
 ids = {b['id'] for b in bahan}
 JATIM = {'pecel','pecelsy','rawon','tempenyet','tahunyet'}
