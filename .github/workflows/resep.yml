@@ -37,6 +37,8 @@ jobs:
                   new[k] += [x for x in seed[k] if str(x[key]) not in have]
               print('::warning::Resep di Sheet masih versi lama; memakai resep seed.json')
           new['bahan'] = [b for b in new['bahan'] if b['id'] not in ('rempah', 'bkering')]
+          import sys; sys.path.insert(0, 'build'); import live_fix
+          live_fix.apply(new, json.load(open('data/seed.json')))
           old = json.load(open('data/live.json')) if os.path.exists('data/live.json') else None
           strip = lambda d: {k: v for k, v in d.items() if k != 'meta'}
           if old is None or strip(old) != strip(new):

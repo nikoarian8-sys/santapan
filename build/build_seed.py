@@ -72,7 +72,7 @@ SRC_OLD = {1: 'SP2KP Kemendag (DKI) 9 Des 2026', 2: 'SP2KP Kemendag (DKI) Sep 20
 # ipj: infopangan.jakarta.go.id api2/v1/public/master-data/commodities (44 pasar Jakarta)
 # faktor converts the source unit price into Rp per kg (or per L) of our ingredient.
 MAP = [
- ('beras','bapanas',27,'Beras Premium',1),('beras','ipj',6,'Beras Setra I/Premium',1),
+ ('beras','ipj',2,'Beras IR. II (IR 64) Ramos',1),
  ('bm','bapanas',30,'Bawang Merah',1),('bm','ipj',12,'Bawang Merah',1),
  ('bp','bapanas',31,'Bawang Putih Bonggol',1),('bp','ipj',13,'Bawang Putih',1),
  ('cmk','bapanas',32,'Cabai Merah Keriting',1),('cmk','ipj',8,'Cabe Merah Keriting',1),
@@ -109,7 +109,7 @@ for row in raw:
     auto = any(m[0] == id_ for m in MAP)
     harga.append(dict(bahan_id=id_, harga_per_kg=p, tanggal='2026-12-09' if s else '2026-12-11',
                       sumber=SRC_OLD[s], metode='otomatis' if auto else 'manual'))
-VER = {'beras':(15018,'b'),'bm':(41133,'b'),'bp':(39467,'b'),'cmk':(75267,'b'),'cmb':(65000,'b'),'crw':(87733,'b'),'sapi':(147600,'b'),
+VER = {'beras':(14625,'i'),'bm':(41133,'b'),'bp':(39467,'b'),'cmk':(75267,'b'),'cmb':(65000,'b'),'crw':(87733,'b'),'sapi':(147600,'b'),
  'ayam':(42462,'b'),'telur':(27206,'b'),'gula':(18781,'b'),'minyak':(22125,'b'),'tepung':(12594,'b'),'kembung':(51462,'b'),'tongkol':(49846,'b'),
  'garam':(10844,'b'),'kentang':(19891,'i'),'tomat':(20312,'i'),'kelapa':(36668,'i'),'lele':(31533,'i'),'babi':(100333,'i'),'mentega':(87085,'i'),
  'sapig':(129888,'t'),'dada':(63693,'t'),'chj':(46000,'i'),'bandeng':(49119,'i'),'kambing':(153000,'i'),'semangka':(14100,'i'),'jeruk':(32267,'i')}
@@ -119,6 +119,8 @@ for h in harga:
         v, k = VER[h['bahan_id']]; h.update(harga_per_kg=v, tanggal='2026-12-11', sumber=LBL[k], metode='otomatis')
     else:
         h.update(sumber='Estimasi manual', metode='manual', tanggal='2026-12-11')
+for h in harga:
+    if h['bahan_id'] == 'beras': h['tanggal'] = '2026-12-22'
 sumber = [dict(bahan_id=a, sumber=b, kode=str(c), nama_di_sumber=d, faktor=e, prioritas=i + 1)
           for i, (a, b, c, d, e) in enumerate(MAP)]
 # prioritas per bahan: order in MAP
@@ -128,7 +130,8 @@ for r in sumber:
     r['prioritas'] = seen[r['bahan_id']]
 # tongkol: turunan dicoba lebih dulu daripada baris Bapanas yang sudah ada di Sheet (Bapanas memblokir server Google)
 for r in sumber:
-    if r['bahan_id'] == 'tongkol' and r['sumber'] == 'turunan':
+    # beras: acuan beras biasa (Ramos) didahulukan dari baris premium lama di Sheet
+    if (r['bahan_id'] == 'tongkol' and r['sumber'] == 'turunan') or r['bahan_id'] == 'beras':
         r['prioritas'] = 0
 
 ids = {b['id'] for b in bahan}
