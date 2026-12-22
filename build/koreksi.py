@@ -102,6 +102,7 @@ MAYORITAS = {
  'ayrujak':(SJ,[('dengan salam','dengan daun salam dan daun jeruk')]),
  'sotobandung':(SJ,[('daun salam','daun salam, daun jeruk')]),
  'gabuspucung':('dsalam',[('daun salam & jeruk','daun salam')]),
+ 'ketupatbetawi':(SJ,[('salam','salam, daun jeruk')]),
  'lontongmedan':(SJ,[('daun salam','daun salam, daun jeruk')]),
  'karikambing':('dkari '+SJ,[('daun salam dan serai','daun kari, daun salam, daun jeruk dan serai')]),
  'kariayamaceh':('dkari '+SJ,[('daun kari,','daun kari, daun salam, daun jeruk,')]),
