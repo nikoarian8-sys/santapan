@@ -84,3 +84,46 @@ def koreksi(RECIPES):
         if rid in TAMBAH: G[-1]=(G[-1][0],G[-1][1]+','+TAMBAH[rid])
         R['groups']=G
     return lap
+
+# --- Hasil banding resep terbitan (22 Des 2026): daun dipilih menurut mayoritas. (daun, [(teks lama, teks baru) di langkah])
+SJ='dsalam djeruk'; SJK='dsalam djeruk dkunyit'
+MAYORITAS = {
+ 'brongkos':(SJ,[('lengkuas dan salam','lengkuas, daun salam dan daun jeruk')]),
+ 'osengmercon':('dsalam',[('daun salam & jeruk','daun salam')]),
+ 'garangasem':(SJ,[('bersama daun salam','bersama daun salam dan daun jeruk')]),
+ 'sotokudus':(SJ,[('daun salam,','daun salam, daun jeruk,')]),
+ 'sotopadang':(SJ,[('daun jeruk, daun kunyit','daun salam, daun jeruk')]),
+ 'lontongpadang':(SJK,[('daun jeruk dan daun kunyit','daun salam, daun jeruk dan daun kunyit')]),
+ 'gulaikakap':(SJK,[(' dan daun jeruk & kunyit',', daun salam, daun jeruk dan daun kunyit')]),
+ 'asampadeh':(SJK,[(' dan daun jeruk & kunyit',', daun salam, daun jeruk dan daun kunyit')]),
+ 'aybakarpadang':(SJK,[('daun jeruk & kunyit','daun salam, daun jeruk, daun kunyit')]),
+ 'gulainangka':('djeruk dkunyit',[]),
+ 'naskuningmanado':('djeruk pandan',[('air kunyit, serai','air kunyit, serai, daun jeruk, daun pandan'),('di daun jeruk','dengan daun pisang')]),
+ 'ayrujak':(SJ,[('dengan salam','dengan daun salam dan daun jeruk')]),
+ 'sotobandung':(SJ,[('daun salam','daun salam, daun jeruk')]),
+ 'gabuspucung':('dsalam',[('daun salam & jeruk','daun salam')]),
+ 'lontongmedan':(SJ,[('daun salam','daun salam, daun jeruk')]),
+ 'karikambing':('dkari '+SJ,[('daun salam dan serai','daun kari, daun salam, daun jeruk dan serai')]),
+ 'kariayamaceh':('dkari '+SJ,[('daun kari,','daun kari, daun salam, daun jeruk,')]),
+ 'asamkeueung':('dkari dkunyit',[('daun jeruk dan asam','daun kari, daun kunyit dan asam')]),
+ 'pindangpatin':(SJ,[('daun salam','daun salam, daun jeruk')]),
+}
+_koreksi = koreksi
+def koreksi(RECIPES):
+    lap=_koreksi(RECIPES); D={'dsalam','djeruk','dkunyit','dkari','pandan'}; seen=set()
+    for R in RECIPES:
+        if R['id'] not in MAYORITAS: continue
+        seen.add(R['id']); use,ed=MAYORITAS[R['id']]; new=[f'{u}:1' for u in use.split()]; G=[]; done=False
+        for grp,items in R['groups']:
+            its=re.split(r',\s*(?=[a-z]+:\d)',items); keep=[]
+            for it in its:
+                if it.split(':')[0].strip() in D:
+                    if not done: keep+=new; done=True
+                elif it: keep.append(it)
+            G.append((grp,','.join(keep)))
+        assert done,R['id']; R['groups']=G
+        for a,b in ed:
+            assert sum(a in s for s in R['steps'])==1,(R['id'],a,R['steps'])
+            R['steps']=[s.replace(a,b) for s in R['steps']]
+    assert seen==set(MAYORITAS), set(MAYORITAS)-seen
+    return lap

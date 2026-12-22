@@ -29,7 +29,7 @@ jobs:
           import json, os
           new = json.load(open('/tmp/live.json'))
           # Sheet belum disinkron setelah koreksi daun/bumbu? pakai resep dari seed.json sampai syncFromSeed dijalankan
-          if any(x['bahan_id'] in ('rempah', 'bkering') for x in new['resep_bahan']):
+          if any(x['bahan_id'] in ('rempah', 'bkering') or (x['resep_id'], x['bahan_id']) == ('gabuspucung', 'djeruk') for x in new['resep_bahan']):
               seed = json.load(open('data/seed.json'))
               for k in ('menu', 'resep_bahan', 'resep_langkah', 'varian'): new[k] = seed[k]
               for k, key in (('bahan', 'id'), ('harga', 'bahan_id')):
