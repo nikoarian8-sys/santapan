@@ -28,6 +28,15 @@ jobs:
             python3 - <<'PY'
           import json, os
           new = json.load(open('/tmp/live.json'))
+          # Sheet belum disinkron setelah koreksi daun/bumbu? pakai resep dari seed.json sampai syncFromSeed dijalankan
+          if any(x['bahan_id'] in ('rempah', 'bkering') for x in new['resep_bahan']):
+              seed = json.load(open('data/seed.json'))
+              for k in ('menu', 'resep_bahan', 'resep_langkah', 'varian'): new[k] = seed[k]
+              for k, key in (('bahan', 'id'), ('harga', 'bahan_id')):
+                  have = {str(x[key]) for x in new[k]}
+                  new[k] += [x for x in seed[k] if str(x[key]) not in have]
+              print('::warning::Resep di Sheet masih versi lama; memakai resep seed.json')
+          new['bahan'] = [b for b in new['bahan'] if b['id'] not in ('rempah', 'bkering')]
           old = json.load(open('data/live.json')) if os.path.exists('data/live.json') else None
           strip = lambda d: {k: v for k, v in d.items() if k != 'meta'}
           if old is None or strip(old) != strip(new):
