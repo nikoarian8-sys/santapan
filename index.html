@@ -433,7 +433,7 @@ function migSt(o,t){o=Object.assign(DEF(),o);if(!o.wk||!o.wk.kerja)o.wk={kerja:[
   o.start=iso(mon);o.len=7;o.pat=dy.every(x=>x)?'same':'day';if(o.pat==='day')dy.forEach((on,i)=>{o.per[iso(addD(mon,i))]=on?m.slice():[0,0,0,0]})}
  return o}
 function fixStart(){if(!st.start||pIso(st.start)<today0())st.start=defStart()}
-const DEF=()=>({ad:2,ki:1,bayi:0,btahap:'b9',fruit:1,ram:0,start:'',len:7,pat:'same',same:[1,1,1,0],wk:{kerja:[1,1,1,0],libur:[1,1,1,0]},per:{},meals:[1,1,1,0],days:[1,1,1,1,1,1,1],grid:DAYS.map(()=>[1,1,1,0]),eq:['r'],diet:[],alg:[],cu:[],kcal:0,dis:[],pan:[],bud:1000000});
+const DEF=()=>({ad:2,ki:1,bayi:0,btahap:'b9',fruit:1,ram:0,start:'',len:7,pat:'same',same:[1,1,1,0],wk:{kerja:[1,1,1,0],libur:[1,1,1,0]},per:{},meals:[1,1,1,0],days:[1,1,1,1,1,1,1],grid:DAYS.map(()=>[1,1,1,0]),eq:['r'],diet:[],alg:[],cu:[],kcal:0,dis:[],pan:[],gaya:'pas',bud:1000000});
 let st=DEF(),seed=Date.now()%1e6,view='home',step=0,R=null,err='';
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.st){st=Object.assign(DEF(),j.st);if(j.seed)seed=j.seed}}catch(e){}
 st=migSt(st,Date.now());fixStart();
@@ -482,13 +482,15 @@ const prot=o=>{let b=null,g=0;o.parts.forEach(r=>{for(const id in r.ing){const i
 const PGRP=id=>{if(!id)return'';const c=ING[id].c;if(id==='kornet'||id==='krecek')return'T';return c==='D'?(/ayam|bebek/i.test(ING[id].n)||['ayam','dada','ati','sosis','bebek'].includes(id)?'A':'R'):c};
 /* harga bahan sesuai pemakaian (tanpa pembulatan kemasan) */
 const rawC=(S,ing)=>{let t=0;for(const id in ing)if(!S.c.pan.has(id))t+=ing[id]*ING[id].p/1000;return t};
+/* daya beli: stok dapur membuat budget yang sama cukup untuk lauk lebih baik */
+let daya=1;
 function makeS(pre){applyRam();
  const notes=pre?pre.pn.slice():[],c=pre?pre.c:rules(),pool=pre?pre.pool:pools(c,notes),pn=notes.slice(),P=st.ad+0.6*st.ki,rnd=mulberry(seed);
  const slots=[],ORD=st.ram?[0,1,3,2]:[0,1,2,3];st.grid.forEach((row,di)=>ORD.forEach(mi=>{if(row[mi])slots.push({di,m:MEALS[mi]})}));
  if(st.fruit)st.grid.forEach((row,di)=>slots.push({di,m:'f',mul:P}));
  if(st.bayi>0){const bs=BSTAGE[st.btahap||'b9'];st.grid.forEach((row,di)=>bs.m.forEach(m=>slots.push({di,m,mul:st.bayi*bs.k})))}
  const SW=slots.reduce((a,s)=>a+W[s.m],0);
- slots.forEach(s=>{const ad=MEALS.includes(s.m),dayW=slots.filter(x=>x.di===s.di&&MEALS.includes(x.m)).reduce((a,x)=>a+W[x.m],0);s.share=st.kcal&&ad&&dayW?st.kcal*W[s.m]/dayW:0;s.tpp=st.bud*W[s.m]/SW/(s.mul||P)});
+ slots.forEach(s=>{const ad=MEALS.includes(s.m),dayW=slots.filter(x=>x.di===s.di&&MEALS.includes(x.m)).reduce((a,x)=>a+W[x.m],0);s.share=st.kcal&&ad&&dayW?st.kcal*W[s.m]/dayW:0;s.tpp=st.bud*daya*W[s.m]/SW/(s.mul||P)});
  const S={c,pool,pn,P,rnd,slots,need:{},used:{},notes};S.left=()=>{let t=0;slots.forEach(s=>{if(!s.o)t+=s.tpp*(s.mul||P)});return t};return S}
 /* Menu andalan: sisihkan beberapa waktu makan untuk sapi, ayam & ikan dulu, sisanya baru berhemat */
 const SAPI=['sapi','sapig','iga','buntut','kambing'];
@@ -505,9 +507,29 @@ function andalan(S,lv){if(!lv)return;
   const o=C[Math.floor(S.rnd()*C.length)][1];put(S,s,o);s.andal=s.lock=(g==='R'?3:j?1:2);days.add(s.di);mains.add(o.parts[0].id)}})}
 const ulang=S=>{const c={};let u=0;S.slots.forEach(s=>{if(s.o&&(s.m==='l'||s.m==='d')){const k=s.o.parts[0].id;c[k]=(c[k]||0)+1;if(c[k]>1)u++}});return u};
 /* coba dari yang paling royal ke paling sederhana; ambil yang pertama muat budget tanpa banyak menu berulang */
-function build(){
+function build(){daya=1;if(st.gaya==='hemat')return susun(0);
+ const S=pas();
+ if(st.gaya==='maks')naik(S);return S}
+/* Maksimalkan budget: ganti lauk paling sederhana dengan yang lebih istimewa selama budget cukup */
+function naik(S){
+ const M=S.slots.filter(s=>s.o&&(s.m==='l'||s.m==='d'||(st.ram&&s.m==='b'))),n=M.length;if(!n)return;
+ const raw=o=>{let b=null,g=0;o.parts.forEach(r=>{for(const id in r.ing)if('DINT'.includes(ING[id].c)&&id!=='kacang'&&r.ing[id]>g){g=r.ing[id];b=id}});return b},memo=new WeakMap();
+ const Q=o=>{if(memo.has(o))return memo.get(o);const id=raw(o);let q=0;if(id){const g=PGRP(id);q=SAPI.includes(id)?5:['ati','sosis','kikil','bakso','smokedbeef','hatisapi','teri','ebi','cumiasinan'].includes(id)?1.6:g==='A'?3.2:g==='I'?Math.min(4.2,2.5+ING[id].p/60000):g==='R'?2:g==='T'?1:.8}
+  memo.set(o,q);return q},pigOK=o=>!o.parts.some(r=>r.ing.babi)||o.parts.some(r=>r.ing.babi&&r.cu.some(c=>st.cu.includes(c)));
+ const maxR=Math.ceil(n*.34),maxI=Math.ceil(n*.28),maxG=Math.ceil(n*.5);
+ for(let it=0;it<n*2;it++){let ok=false;
+  for(const sl of M.slice().sort((a,b)=>Q(a.o)-Q(b.o))){const keep=sl.o,q0=Q(keep);take(S,sl);const base=total(S),mul=sl.mul||S.P,cG={},cI={},sd=new Set();
+   S.slots.forEach(x=>{if(x===sl||!x.o)return;if(x.di===sl.di&&MEALS.includes(x.m))x.o.parts.forEach(p=>sd.add(uk(p)));if(M.includes(x)){const id=raw(x.o),g=PGRP(id);cG[g]=(cG[g]||0)+1;cI[id]=(cI[id]||0)+1}});
+   const per={};let bst=null;
+   S.pool[sl.m].forEach(o=>{if(Q(o)<q0+.8)return;const k=uk(o.parts[0]);if((S.used[k]||0)>0||S.rnd()>.35)return;per[k]=(per[k]||0)+1;if(per[k]>4||o.parts.some(p=>sd.has(uk(p))||(S.used[uk(p)]||0)>=lim(p))||!pigOK(o))return;
+    const id=raw(o),g=PGRP(id);if((cG[g]||0)>=(g==='R'?maxR:g==='I'?maxI:maxG))return;if(base+marg(S,oIngC(o,riceFor(o,sl)),mul)>st.bud*.995)return;
+    const w=Q(o)-.7*(cI[id]||0)+S.rnd()*1.6+(st.cu.length&&o.parts[0].cu.some(c=>st.cu.includes(c))?.8:0);if(!bst||w>bst.w)bst={o,w}});
+   put(S,sl,bst?bst.o:keep);if(bst){ok=true;break}}
+  if(!ok)break}}
+const kuat=S=>{let a=0,b=0;S.slots.forEach(s=>{if(!s.o)return;const m=s.mul||S.P;for(const id in s.ing){const c=s.ing[id]*m*ING[id].p/1000;a+=c;if(!S.c.pan.has(id))b+=c}});return Math.min(3,a/Math.max(b,1))};
+function pas(){
  const sapi=S=>S.slots.some(s=>s.andal===3&&s.lock),nilai=S=>{const x=total(S);return x>st.bud?1e6+x:ulang(S)-(sapi(S)?4:0)},w=Math.ceil((st.len||7)/7);
- let b=susun(3);if(!b.slots.some(s=>s.andal)||(total(b)<=st.bud&&ulang(b)<=w&&b.slots.every(s=>!s.andal||s.lock)))return b;
+ let b=susun(3);if(b.c.pan.size){const f=kuat(b);if(f>1.08){daya=f;b=susun(3,b)}}if(!b.slots.some(s=>s.andal)||(total(b)<=st.bud&&ulang(b)<=w&&b.slots.every(s=>!s.andal||s.lock)))return b;
  let nb=nilai(b);const pre=b,d=susun(0,pre),nd=nilai(d);if(total(d)>st.bud*.985)return nb<nd?b:d;
  if(nd<nb){b=d;nb=nd}
  for(const lv of [2,1]){const S=susun(lv,pre),n=nilai(S);if(n<nb){b=S;nb=n}if(n<=w-4)break}
@@ -530,10 +552,10 @@ function scoreAll(S,sl){
  S.slots.forEach(x=>{if(x===sl||!x.o)return;if(Math.abs(x.di-sl.di)<=1)x.o.parts.forEach(r=>near.add(uk(r)));if(x.di===sl.di){const p=prot(x.o);if(p)dp.add(p);if(!ISB(x.m)&&x.m!=='f')x.o.parts.forEach(r=>{fw.add(w1(r));sd.add(uk(r))})}});
  const cp=new Set(st.cu),mul=sl.mul||S.P,fam=new Set(),main=sl.m==='l'||sl.m==='d'||(st.ram&&sl.m==='b'),nId={},nG={};let nM=0;
  if(MEALS.includes(sl.m)&&sl.m!=='s')S.slots.forEach(x=>{if(x===sl||!x.o||!MEALS.includes(x.m)||x.m==='s')return;const p=prot(x.o)||'-',g=PGRP(p==='-'?null:p);nId[p]=(nId[p]||0)+1;if(x.m!=='b'||st.ram){nG[g]=(nG[g]||0)+1;nM++}});
- const lega=Math.max(0,Math.min(1,(sl.tpp-8000)/9000));
+ const lega=st.gaya==='hemat'?0:Math.max(0,Math.min(1,(sl.tpp-8000)/9000));
  if(ISB(sl.m))S.slots.forEach(x=>{if(x.o&&x.di===sl.di&&!ISB(x.m))for(const id in x.ing)if(!STAPLE.includes(id))fam.add(id)});
  return (S.pool[sl.m]||[]).map(o=>{
-  const rg=riceFor(o,sl),ing=oIngC(o,rg),pp=main?.4*marg(S,ing,mul)/mul+.6*rawC(S,ing):marg(S,ing,mul)/mul,rt=pp/Math.max(sl.tpp,500);let s=main?-1.6*rt*(1-lega)-3.2*Math.max(0,rt-.95):-1.6*rt;
+  const rg=riceFor(o,sl),ing=oIngC(o,rg),pp=main?.4*marg(S,ing,mul)/mul+.6*rawC(S,ing):marg(S,ing,mul)/mul,rt=pp/Math.max(st.gaya==="hemat"?Math.min(sl.tpp,5000):sl.tpp,500);let s=main?-1.6*rt*(1-lega)-3.2*Math.max(0,rt-.95):-1.6*rt;
   let ph=0;for(const id in ing)if(S.c.pan.has(id)&&!STAPLE.includes(id))ph++;s+=0.6*Math.min(ph,3);
   o.parts.forEach(r=>{const u=S.used[uk(r)]||0;s-=u*2.2;if(u>=lim(r))s-=6;if(near.has(uk(r)))s-=2.5});
   const p=protC(o);if(p&&dp.has(p))s-=1.2;
@@ -728,13 +750,16 @@ const S_=[
   return`<h1 class="q">Budget belanja ${st.len===7?'seminggu':st.len+' hari'}</h1><p class="sub">${st.ad} dewasa${st.ki?` · ${st.ki} anak`:''} · ${rangeTxt(st)} · ${n} kali masak</p>
   <label for="bud" class="cap" style="display:block">ketuk angka untuk mengetik</label><input id="bud" class="money" inputmode="numeric" value="Rp${st.bud.toLocaleString('id-ID')}">
   <input type="range" id="budr" min="100000" max="${bmax()}" step="25000" value="${Math.min(bmax(),Math.max(100000,st.bud))}" aria-label="Budget"><div class="rl"><span>Rp100rb</span><span>${rp(bmax())}</span></div>
+  <p class="lab" style="margin-top:18px">Budgetnya mau dipakai bagaimana?</p>
+  <div class="seg" style="margin-top:0" role="group" aria-label="Cara memakai budget">${[['hemat','Hemat'],['pas','Seimbang'],['maks','Maksimal']].map(([v,l])=>`<button data-act="gaya" data-v="${v}" ${pressed((st.gaya||'pas')===v)}>${l}</button>`).join('')}</div>
+  <p class="cap" style="margin:6px 4px 4px;min-height:42px">${{hemat:'Belanja sehemat mungkin. Lauknya sederhana dan sisa uangnya paling banyak.',pas:'Lauk bervariasi, dan sisa budget tetap disimpan kalau sudah cukup.',maks:'Budget dipakai untuk lauk yang lebih istimewa'+(st.diet.some(d=>d==='veg'||d==='vegan')?'.':', seperti lebih banyak daging, ayam, dan ikan.')}[st.gaya||'pas']} Bahan di stok dapur tidak dihitung, jadi uangnya bisa untuk lauk lain.</p>
   <div id="roomBox">${ok?roomHTML():`<div class="room"><span class="cap">Menghitung menu termurah…</span></div>`}</div>
   <div class="stats"><div><b id="minv">${ok?rp(minC):'…'}</b><small>menu termurah</small></div><div><b>${fmtN(Math.round(n*P0()))}</b><small>porsi dimasak</small></div></div>`}
 ];
 const bmax=()=>Math.max(1000000,Math.ceil(3000000*st.len/7/500000)*500000);
 function roomHTML(){const room=st.bud-minC;return room>=0?`<div class="room">${ic('star')}<span><b>Masih ada ${rp(room)} ruang</b><small>Budget kamu di atas kebutuhan menu termurah (±${rp(minC)}), jadi ada ruang untuk lauk yang lebih bervariasi.</small></span></div>`:`<div class="room bad">${ic('warn')}<span><b>Kurang ${rp(-room)}</b><small>Menu termurah untuk pilihan kamu sekitar ${rp(minC)}. Tambah budget, kurangi waktu makan, atau isi stok dapur.</small></span></div>`}
-function calcMin(){syncGrid();const key=JSON.stringify(Object.assign({},st,{bud:0}));if(key===minKey&&minC!=null)return;minKey=key;minC=null;
- setTimeout(()=>{const b=st.bud;st.bud=1;const S=build();minC=Math.round(total(S));st.bud=b;if(view==='wiz'&&step===8){const r=$('#roomBox');if(r)r.innerHTML=roomHTML();const m=$('#minv');if(m)m.textContent=rp(minC)}},30)}
+function calcMin(){syncGrid();const key=JSON.stringify(Object.assign({},st,{bud:0,gaya:0}));if(key===minKey&&minC!=null)return;minKey=key;minC=null;
+ setTimeout(()=>{const b=st.bud,g=st.gaya;st.bud=1;st.gaya='hemat';const S=build();minC=Math.round(total(S));st.bud=b;st.gaya=g;if(view==='wiz'&&step===8){const r=$('#roomBox');if(r)r.innerHTML=roomHTML();const m=$('#minv');if(m)m.textContent=rp(minC)}},30)}
 /* ===== RENCANA TERSIMPAN ===== */
 const PKEY='santapan.plans';
 const loadPlans=()=>{try{return JSON.parse(localStorage.getItem(PKEY)||'[]')}catch(e){return[]}};
@@ -765,7 +790,7 @@ const HELP=['Masukkan berapa orang yang biasanya ikut makan. Dewasa dihitung sat
 'Tidak wajib. Bila diisi, porsi nasi disesuaikan agar total per hari mendekati target. Angkanya perkiraan untuk satu orang dewasa, bukan pengganti saran ahli gizi.',
 'Tandai bahan yang tidak disukai di rumah. Menu yang memakai bahan ini tidak akan muncul. Bedanya dengan alergi: ini cukup untuk urusan selera, misalnya tidak suka pedas atau tidak suka terong.',
 'Cek bahan yang sudah ada di dapur dan kulkas kamu. Bahan yang sudah tersedia tidak akan kami masukkan ke daftar belanja, dan menu yang memakainya diutamakan supaya stok terpakai.',
-'Masukkan uang belanja untuk periode ini. Santapan menghitung dari harga pasar Jakarta terbaru dan menyusun menu agar total belanja tidak melebihi budget. Harga di pasar atau toko langgananmu bisa sedikit berbeda.'];
+'Masukkan uang belanja untuk periode ini. Santapan menghitung dari harga pasar Jakarta terbaru dan menyusun menu agar total belanja tidak melebihi budget. Pilih Hemat untuk menyimpan uang sebanyak mungkin, atau Maksimal supaya budget dipakai untuk lauk yang lebih baik. Harga di pasar atau toko langgananmu bisa sedikit berbeda.'];
 let hlp=null;
 function helpHTML(){return`<div class="shbg an" data-act="hlpclose"><div class="sheet fbs" role="dialog" aria-modal="true" aria-label="Penjelasan"><div class="sbody">
  <button class="ib" style="float:right" data-act="hlpclose" aria-label="Tutup">${ic('close')}</button><h2>${STEPS[hlp]}</h2>
@@ -915,6 +940,7 @@ document.addEventListener('click',e=>{
   case'sdate':st.start=v;break;
   case'btahap':st.btahap=v;break;
   case'fruit':st.fruit=st.fruit?0:1;break;
+  case'gaya':st.gaya=v;break;
   case'ram':{st.ram=st.ram?0:1;const P=st.ram?[1,0,1,1]:[1,1,1,0];st.same=P.slice();st.wk={kerja:P.slice(),libur:P.slice()};st.per={};applyRam();syncGrid();break}
   case'slen':st.len=+v;break;
   case'pat':if(v==='wk'&&st.pat==='same'){st.wk={kerja:st.same.slice(),libur:st.same.slice()}}if(v==='day'){datesOf(st).forEach(d=>{const k=iso(d);if(!st.per[k])st.per[k]=mealsFor(st,d).slice()})}st.pat=v;break;
