@@ -477,6 +477,10 @@ const oIng=(o,rg)=>{const m={};o.parts.forEach(r=>{for(const id in r.ing)m[id]=(
 const kcalOf=m=>{let k=0;for(const id in m)k+=m[id]*ING[id].k/100;return k};
 const prot=o=>{let b=null,g=0;o.parts.forEach(r=>{for(const id in r.ing){const i=ING[id];if('DINT'.includes(i.c)&&id!=='kacang'&&r.ing[id]>g){g=r.ing[id];b=PG[id]||id}}});return b};
 
+/* kelompok lauk utama: A ayam, R daging merah, I ikan & seafood, T telur, N tahu/tempe, '' tanpa lauk */
+const PGRP=id=>{if(!id)return'';const c=ING[id].c;return c==='D'?(/ayam|bebek/i.test(ING[id].n)||['ayam','dada','ati','sosis','bebek'].includes(id)?'A':'R'):c};
+/* harga bahan sesuai pemakaian (tanpa pembulatan kemasan) */
+const rawC=(S,ing)=>{let t=0;for(const id in ing)if(!S.c.pan.has(id))t+=ing[id]*ING[id].p/1000;return t};
 function makeS(){applyRam();
  const notes=[],c=rules(),pool=pools(c,notes),P=st.ad+0.6*st.ki,rnd=mulberry(seed);
  const slots=[],ORD=st.ram?[0,1,3,2]:[0,1,2,3];st.grid.forEach((row,di)=>ORD.forEach(mi=>{if(row[mi])slots.push({di,m:MEALS[mi]})}));
@@ -484,7 +488,7 @@ function makeS(){applyRam();
  if(st.bayi>0){const bs=BSTAGE[st.btahap||'b9'];st.grid.forEach((row,di)=>bs.m.forEach(m=>slots.push({di,m,mul:st.bayi*bs.k})))}
  const SW=slots.reduce((a,s)=>a+W[s.m],0);
  slots.forEach(s=>{const ad=MEALS.includes(s.m),dayW=slots.filter(x=>x.di===s.di&&MEALS.includes(x.m)).reduce((a,x)=>a+W[x.m],0);s.share=st.kcal&&ad&&dayW?st.kcal*W[s.m]/dayW:0;s.tpp=st.bud*W[s.m]/SW/(s.mul||P)});
- const S={c,pool,P,rnd,slots,need:{},used:{},notes};return S}
+ const S={c,pool,P,rnd,slots,need:{},used:{},notes};S.left=()=>{let t=0;slots.forEach(s=>{if(!s.o)t+=s.tpp*(s.mul||P)});return t};return S}
 function build(){const S=makeS(),slots=S.slots,notes=S.notes;
  slots.forEach(sl=>{const o=best(S,sl);if(o)put(S,sl,o);else sl.o=null});
  fixBudget(S);
@@ -501,14 +505,19 @@ function take(S,sl){if(!sl.o)return;for(const id in sl.ing)S.need[id]-=sl.ing[id
 function scoreAll(S,sl){
  const near=new Set(),dp=new Set(),fw=new Set(),sd=new Set(),w1=r=>r.n.toLowerCase().split(' ').slice(0,2).join(' ');
  S.slots.forEach(x=>{if(x===sl||!x.o)return;if(Math.abs(x.di-sl.di)<=1)x.o.parts.forEach(r=>near.add(uk(r)));if(x.di===sl.di){const p=prot(x.o);if(p)dp.add(p);if(!ISB(x.m)&&x.m!=='f')x.o.parts.forEach(r=>{fw.add(w1(r));sd.add(uk(r))})}});
- const cp=new Set(st.cu),mul=sl.mul||S.P,fam=new Set();
+ const cp=new Set(st.cu),mul=sl.mul||S.P,fam=new Set(),main=sl.m==='l'||sl.m==='d'||(st.ram&&sl.m==='b'),nId={},nG={};let nM=0;
+ if(MEALS.includes(sl.m)&&sl.m!=='s')S.slots.forEach(x=>{if(x===sl||!x.o||!MEALS.includes(x.m)||x.m==='s')return;const p=prot(x.o)||'-',g=PGRP(p==='-'?null:p);nId[p]=(nId[p]||0)+1;if(x.m!=='b'||st.ram){nG[g]=(nG[g]||0)+1;nM++}});
+ const lega=Math.max(0,Math.min(1,(sl.tpp-8000)/9000));
  if(ISB(sl.m))S.slots.forEach(x=>{if(x.o&&x.di===sl.di&&!ISB(x.m))for(const id in x.ing)if(!STAPLE.includes(id))fam.add(id)});
  return (S.pool[sl.m]||[]).map(o=>{
-  const rg=riceFor(o,sl),ing=oIng(o,rg),pp=marg(S,ing,mul)/mul;let s=-1.6*pp/Math.max(sl.tpp,500);
+  const rg=riceFor(o,sl),ing=oIng(o,rg),pp=main?.4*marg(S,ing,mul)/mul+.6*rawC(S,ing):marg(S,ing,mul)/mul,rt=pp/Math.max(sl.tpp,500);let s=main?-1.6*rt*(1-lega)-3.2*Math.max(0,rt-.95):-1.6*rt;
   let ph=0;for(const id in ing)if(S.c.pan.has(id)&&!STAPLE.includes(id))ph++;s+=0.6*Math.min(ph,3);
   o.parts.forEach(r=>{const u=S.used[uk(r)]||0;s-=u*2.2;if(u>=lim(r))s-=6;if(near.has(uk(r)))s-=2.5});
   const p=prot(o);if(p&&dp.has(p))s-=1.2;
+  if(main){const g=PGRP(p);s-=.22*(nId[p||'-']||0);const want={A:.32,I:.27,R:.16,T:.11,N:.14,'':0}[g]||0;s+=lega*(3.2*(want-(nG[g]||0)/Math.max(nM,3))+(g==='R'?-.3:0));if(!g)s-=.8*lega}
+  else if(sl.m==='b')s-=.1*(nId[p||'-']||0);
   if(!ISB(sl.m)&&sl.m!=='f'){if(o.parts.some(r=>sd.has(uk(r))))s-=12;else if(o.parts.some(r=>fw.has(w1(r))))s-=2.5}
+  if(ing.babi&&!o.parts.some(r=>r.ing.babi&&r.cu.some(c=>cp.has(c))))s-=8;
   if(o.parts.length===2&&o.parts[0].cu.some(c=>o.parts[1].cu.includes(c)))s+=0.6;
   if(cp.size&&MEALS.includes(sl.m)&&o.parts.some(r=>r.cu.some(c=>cp.has(c))))s+=0.8;
   if(fam.size){let sh=0;for(const id in ing)if(fam.has(id))sh++;s+=0.6*Math.min(sh,3)}
@@ -518,11 +527,12 @@ function scoreAll(S,sl){
   return{o,s:s+S.rnd()*0.9}})}
 function best(S,sl){let b=null;scoreAll(S,sl).forEach(x=>{if(!b||x.s>b.s)b=x});return b&&b.o}
 function fixBudget(S){
- for(let g=0;g<90;g++){
+ const murah={};S.slots.forEach(sl=>{if(!murah[sl.m])murah[sl.m]=(S.pool[sl.m]||[]).map(o=>[rawC(S,oIng(o,o.rice?70:0)),o]).sort((a,b)=>a[0]-b[0]).filter((n=>x=>{const k=x[1].parts[0].id;n[k]=(n[k]||0)+1;return n[k]<=4})({})).slice(0,200).map(x=>x[1])});
+ for(let g=0;g<170;g++){
   const cur=total(S);if(cur<=st.bud)break;let bst=null;
   S.slots.forEach((sl,i)=>{if(!sl.o)return;const keep=sl.o;take(S,sl);const base=total(S);
    const sd=new Set();if(!ISB(sl.m)&&sl.m!=='f')S.slots.forEach(x=>{if(x!==sl&&x.o&&x.di===sl.di&&!ISB(x.m)&&x.m!=='f')x.o.parts.forEach(r=>sd.add(uk(r)))});
-   (S.pool[sl.m]||[]).forEach(o=>{if(o.key===keep.key||o.parts.some(r=>(S.used[uk(r)]||0)>=lim(r)||sd.has(uk(r))))return;const sav=cur-(base+marg(S,oIng(o,riceFor(o,sl)),sl.mul));if(!bst||sav>bst.sav)bst={i,o,sav}});
+   murah[sl.m].forEach(o=>{if(o.key===keep.key||o.parts.some(r=>(S.used[uk(r)]||0)>=lim(r)||sd.has(uk(r))))return;const sav=cur-(base+marg(S,oIng(o,riceFor(o,sl)),sl.mul));if(sav<=0.5)return;const w=sav-o.parts.reduce((a,x)=>a+(x.kind==='V'?0:(S.used[uk(x)]||0)),0)*9000;if(!bst||w>bst.w)bst={i,o,sav,w}});
    put(S,sl,keep)});
   if(!bst||bst.sav<=0.5)break;const sl=S.slots[bst.i];take(S,sl);put(S,sl,bst.o)}
  if(total(S)>st.bud)S.notes.push(`Dengan batasan yang dipilih, menu termurah yang bisa disusun masih ${rp(total(S))}, di atas budget ${rp(st.bud)}. Coba tambah budget, kurangi waktu makan, atau isi stok dapur.`)}
@@ -593,7 +603,7 @@ function dishArt(parts,rice){
  <circle cx="${rice?44:42}" cy="${rice?44:44}" r="4" fill="${top[2]}"/><circle cx="${rice?49:46}" cy="${rice?39:38}" r="2.6" fill="${top[3]}"/><circle cx="16" cy="${rice?28:36}" r="2" fill="${top[2]}"/></svg>`}
 
 /* ===== UI ===== */
-const DIET_UI=[['', 'Tanpa batasan','Semua boleh','none'],['halal','Halal','Tanpa babi','halal'],['veg','Vegetarian','Tanpa daging & ikan','veg'],['vegan','Vegan','Hanya nabati','vegan'],['pesca','Pescatarian','Ikan ya, daging tidak','pesca'],['nored','Tanpa daging merah','Tanpa sapi & babi','nored'],['low','Rendah karbo','Tanpa nasi, sedikit tepung','low']];
+const DIET_UI=[['', 'Tanpa batasan','Semua boleh, termasuk babi','none'],['halal','Halal','Tanpa babi','halal'],['veg','Vegetarian','Tanpa daging & ikan','veg'],['vegan','Vegan','Hanya nabati','vegan'],['pesca','Pescatarian','Ikan ya, daging tidak','pesca'],['nored','Tanpa daging merah','Tanpa sapi & babi','nored'],['low','Rendah karbo','Tanpa nasi, sedikit tepung','low']];
 const ALG_UI=[['E','Telur','telur'],['D','Susu & keju','susu'],['N','Kacang tanah','kacang'],['K','Kedelai','tahu'],['G','Gluten','tepung'],['F','Ikan','kembung'],['S','Udang & seafood','udang']];
 const CU_UI={indo:['aygoreng','Sop, pecel'],padang:['rendang','Rendang, gulai'],jateng:['gudeg','Gudeg, krecek'],jatim:['rawon','Rawon, tahu tek'],sunda:['pepes','Pepes, karedok'],manado:['ayrica','Rica-rica, woku'],makassar:['konro','Konro, coto'],chindo:['capcay','Capcay, fuyunghai'],jajanan:['siomay','Siomay, risol'],western:['burger','Burger, steak'],italia:['carbonara','Carbonara, risotto'],jepang:['ramenshoyu','Ramen, katsu, kare'],korea:['tteokbokki','Tteokbokki, pajeon'],thai:['tomyum','Tom yum, pad thai'],sehat:['salad','Kukus, salad'],betawi:['soto','Soto Betawi, kerak telor'],bali:['aygoreng','Betutu, sate lilit'],medan:['soto','Soto Medan, arsik'],palembang:['siomay','Pempek, tekwan'],aceh:['ayrica','Mie Aceh, kari'],banjar:['soto','Soto Banjar, ketupat']};
 const MEAL_UI0={f:['Buah','Cuci mulut','#f4b8c0'],b1:['MPASI pagi','','#f9d2e0'],b2:['MPASI siang','','#f9d2e0'],b3:['MPASI sore','','#f9d2e0'],b4:['Selingan bayi','','#fbe3ec'],b5:['Selingan bayi','','#fbe3ec'],b:['Sarapan','Cepat & boleh diulang','#f6d9a8'],l:['Makan siang','Lauk + sayur + nasi','#c6dd92'],d:['Makan malam','Menu utama keluarga','#f2ab72'],s:['Camilan','Opsional, sore hari','#f2bcb3']};
