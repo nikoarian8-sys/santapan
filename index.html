@@ -474,23 +474,46 @@ function pools(c,notes){
  return P}
 
 const oIng=(o,rg)=>{const m={};o.parts.forEach(r=>{for(const id in r.ing)m[id]=(m[id]||0)+r.ing[id]});if(o.rice&&rg){if(NASI){const f=rg/(NASI.ing.beras||70);for(const id in NASI.ing)m[id]=(m[id]||0)+NASI.ing[id]*f}else m.beras=(m.beras||0)+rg}return m};
+const _oi=new WeakMap(),_pr=new WeakMap(),oIngC=(o,rg)=>{let m=_oi.get(o);if(!m)_oi.set(o,m={});return m[rg]||(m[rg]=oIng(o,rg))},protC=o=>{if(!_pr.has(o))_pr.set(o,prot(o));return _pr.get(o)};
 const kcalOf=m=>{let k=0;for(const id in m)k+=m[id]*ING[id].k/100;return k};
 const prot=o=>{let b=null,g=0;o.parts.forEach(r=>{for(const id in r.ing){const i=ING[id];if('DINT'.includes(i.c)&&id!=='kacang'&&r.ing[id]>g){g=r.ing[id];b=PG[id]||id}}});return b};
 
 /* kelompok lauk utama: A ayam, R daging merah, I ikan & seafood, T telur, N tahu/tempe, '' tanpa lauk */
-const PGRP=id=>{if(!id)return'';const c=ING[id].c;return c==='D'?(/ayam|bebek/i.test(ING[id].n)||['ayam','dada','ati','sosis','bebek'].includes(id)?'A':'R'):c};
+const PGRP=id=>{if(!id)return'';const c=ING[id].c;if(id==='kornet'||id==='krecek')return'T';return c==='D'?(/ayam|bebek/i.test(ING[id].n)||['ayam','dada','ati','sosis','bebek'].includes(id)?'A':'R'):c};
 /* harga bahan sesuai pemakaian (tanpa pembulatan kemasan) */
 const rawC=(S,ing)=>{let t=0;for(const id in ing)if(!S.c.pan.has(id))t+=ing[id]*ING[id].p/1000;return t};
-function makeS(){applyRam();
- const notes=[],c=rules(),pool=pools(c,notes),P=st.ad+0.6*st.ki,rnd=mulberry(seed);
+function makeS(pre){applyRam();
+ const notes=pre?pre.pn.slice():[],c=pre?pre.c:rules(),pool=pre?pre.pool:pools(c,notes),pn=notes.slice(),P=st.ad+0.6*st.ki,rnd=mulberry(seed);
  const slots=[],ORD=st.ram?[0,1,3,2]:[0,1,2,3];st.grid.forEach((row,di)=>ORD.forEach(mi=>{if(row[mi])slots.push({di,m:MEALS[mi]})}));
  if(st.fruit)st.grid.forEach((row,di)=>slots.push({di,m:'f',mul:P}));
  if(st.bayi>0){const bs=BSTAGE[st.btahap||'b9'];st.grid.forEach((row,di)=>bs.m.forEach(m=>slots.push({di,m,mul:st.bayi*bs.k})))}
  const SW=slots.reduce((a,s)=>a+W[s.m],0);
  slots.forEach(s=>{const ad=MEALS.includes(s.m),dayW=slots.filter(x=>x.di===s.di&&MEALS.includes(x.m)).reduce((a,x)=>a+W[x.m],0);s.share=st.kcal&&ad&&dayW?st.kcal*W[s.m]/dayW:0;s.tpp=st.bud*W[s.m]/SW/(s.mul||P)});
- const S={c,pool,P,rnd,slots,need:{},used:{},notes};S.left=()=>{let t=0;slots.forEach(s=>{if(!s.o)t+=s.tpp*(s.mul||P)});return t};return S}
-function build(){const S=makeS(),slots=S.slots,notes=S.notes;
- slots.forEach(sl=>{const o=best(S,sl);if(o)put(S,sl,o);else sl.o=null});
+ const S={c,pool,pn,P,rnd,slots,need:{},used:{},notes};S.left=()=>{let t=0;slots.forEach(s=>{if(!s.o)t+=s.tpp*(s.mul||P)});return t};return S}
+/* Menu andalan: sisihkan beberapa waktu makan untuk sapi, ayam & ikan dulu, sisanya baru berhemat */
+const SAPI=['sapi','sapig','iga','buntut','kambing'];
+function andalan(S,lv){if(!lv)return;
+ const M=S.slots.filter(s=>s.m==='l'||s.m==='d'||(st.ram&&s.m==='b')),n=M.length;if(n<5)return;
+ const D=datesOf(st),we=s=>{const w=new Date(D[s.di]).getDay();return w===0||w===6},days=new Set(),mains=new Set();
+ const raw=o=>{let b=null,g=0;o.parts.forEach(r=>{for(const id in r.ing)if('DINT'.includes(ING[id].c)&&id!=='kacang'&&r.ing[id]>g){g=r.ing[id];b=id}});return b};
+ const lg=Math.max(0,Math.min(1,(M[0].tpp-8000)/9000)),k2=lv>2?Math.max(1,Math.round(n/7)):lv>1?1:0,G=[['R',lv>2?Math.max(1,Math.round(n/14*(1+1.5*lg))):1,id=>SAPI.includes(id)],['A',k2,id=>PGRP(id)==='A'&&id!=='sosis'&&id!=='ati'],['I',k2,id=>PGRP(id)==='I'&&id!=='teri']];
+ G.forEach(([g,k,f])=>{for(let j=0;j<k;j++){
+  const sl=M.filter(s=>!s.o).map(s=>({s,w:S.rnd()+(days.has(s.di)?-2:0)+(g==='R'&&we(s)?1:0)})).sort((a,b)=>b.w-a.w)[0];if(!sl)return;const s=sl.s;
+  const best={};(S.pool[s.m]||[]).forEach(o=>{const m=o.parts[0].id;if(mains.has(m)||!f(raw(o)))return;const c=rawC(S,oIng(o,o.rice?70:0));(best[m]=best[m]||[]).push([c,o])});
+  const L=Object.values(best).map(a=>{a.sort((x,y)=>x[0]-y[0]);return a[Math.floor(S.rnd()*Math.min(a.length,5))]}).sort((a,b)=>a[0]-b[0]);if(!L.length)return;
+  const lega=Math.max(0,Math.min(1,(s.tpp-8000)/9000)),C=L.filter(x=>x[0]<=L[0][0]*(1.3+.7*lega)+500);
+  const o=C[Math.floor(S.rnd()*C.length)][1];put(S,s,o);s.andal=s.lock=(g==='R'?3:j?1:2);days.add(s.di);mains.add(o.parts[0].id)}})}
+const ulang=S=>{const c={};let u=0;S.slots.forEach(s=>{if(s.o&&(s.m==='l'||s.m==='d')){const k=s.o.parts[0].id;c[k]=(c[k]||0)+1;if(c[k]>1)u++}});return u};
+/* coba dari yang paling royal ke paling sederhana; ambil yang pertama muat budget tanpa banyak menu berulang */
+function build(){
+ const sapi=S=>S.slots.some(s=>s.andal===3&&s.lock),nilai=S=>{const x=total(S);return x>st.bud?1e6+x:ulang(S)-(sapi(S)?4:0)},w=Math.ceil((st.len||7)/7);
+ let b=susun(3);if(!b.slots.some(s=>s.andal)||(total(b)<=st.bud&&ulang(b)<=w&&b.slots.every(s=>!s.andal||s.lock)))return b;
+ let nb=nilai(b);const pre=b,d=susun(0,pre),nd=nilai(d);if(total(d)>st.bud*.985)return nb<nd?b:d;
+ if(nd<nb){b=d;nb=nd}
+ for(const lv of [2,1]){const S=susun(lv,pre),n=nilai(S);if(n<nb){b=S;nb=n}if(n<=w-4)break}
+ return b}
+function susun(lv,pre){const S=makeS(pre),slots=S.slots,notes=S.notes;andalan(S,lv);
+ slots.forEach(sl=>{if(sl.o)return;const o=best(S,sl);if(o)put(S,sl,o);else sl.o=null});
  fixBudget(S);
  if(slots.some(s=>!s.o))notes.push('Beberapa waktu makan tidak punya menu yang cocok. Coba kurangi batasan diet, bahan yang tidak disukai, atau tambah alat masak.');
  return S}
@@ -510,10 +533,10 @@ function scoreAll(S,sl){
  const lega=Math.max(0,Math.min(1,(sl.tpp-8000)/9000));
  if(ISB(sl.m))S.slots.forEach(x=>{if(x.o&&x.di===sl.di&&!ISB(x.m))for(const id in x.ing)if(!STAPLE.includes(id))fam.add(id)});
  return (S.pool[sl.m]||[]).map(o=>{
-  const rg=riceFor(o,sl),ing=oIng(o,rg),pp=main?.4*marg(S,ing,mul)/mul+.6*rawC(S,ing):marg(S,ing,mul)/mul,rt=pp/Math.max(sl.tpp,500);let s=main?-1.6*rt*(1-lega)-3.2*Math.max(0,rt-.95):-1.6*rt;
+  const rg=riceFor(o,sl),ing=oIngC(o,rg),pp=main?.4*marg(S,ing,mul)/mul+.6*rawC(S,ing):marg(S,ing,mul)/mul,rt=pp/Math.max(sl.tpp,500);let s=main?-1.6*rt*(1-lega)-3.2*Math.max(0,rt-.95):-1.6*rt;
   let ph=0;for(const id in ing)if(S.c.pan.has(id)&&!STAPLE.includes(id))ph++;s+=0.6*Math.min(ph,3);
   o.parts.forEach(r=>{const u=S.used[uk(r)]||0;s-=u*2.2;if(u>=lim(r))s-=6;if(near.has(uk(r)))s-=2.5});
-  const p=prot(o);if(p&&dp.has(p))s-=1.2;
+  const p=protC(o);if(p&&dp.has(p))s-=1.2;
   if(main){const g=PGRP(p);s-=.22*(nId[p||'-']||0);const want={A:.32,I:.27,R:.16,T:.11,N:.14,'':0}[g]||0;s+=lega*(3.2*(want-(nG[g]||0)/Math.max(nM,3))+(g==='R'?-.3:0));if(!g)s-=.8*lega}
   else if(sl.m==='b')s-=.1*(nId[p||'-']||0);
   if(!ISB(sl.m)&&sl.m!=='f'){if(o.parts.some(r=>sd.has(uk(r))))s-=12;else if(o.parts.some(r=>fw.has(w1(r))))s-=2.5}
@@ -527,14 +550,28 @@ function scoreAll(S,sl){
   return{o,s:s+S.rnd()*0.9}})}
 function best(S,sl){let b=null;scoreAll(S,sl).forEach(x=>{if(!b||x.s>b.s)b=x});return b&&b.o}
 function fixBudget(S){
- const murah={};S.slots.forEach(sl=>{if(!murah[sl.m])murah[sl.m]=(S.pool[sl.m]||[]).map(o=>[rawC(S,oIng(o,o.rice?70:0)),o]).sort((a,b)=>a[0]-b[0]).filter((n=>x=>{const k=x[1].parts[0].id;n[k]=(n[k]||0)+1;return n[k]<=4})({})).slice(0,200).map(x=>x[1])});
- for(let g=0;g<170;g++){
-  const cur=total(S);if(cur<=st.bud)break;let bst=null;
-  S.slots.forEach((sl,i)=>{if(!sl.o)return;const keep=sl.o;take(S,sl);const base=total(S);
-   const sd=new Set();if(!ISB(sl.m)&&sl.m!=='f')S.slots.forEach(x=>{if(x!==sl&&x.o&&x.di===sl.di&&!ISB(x.m)&&x.m!=='f')x.o.parts.forEach(r=>sd.add(uk(r)))});
-   murah[sl.m].forEach(o=>{if(o.key===keep.key||o.parts.some(r=>(S.used[uk(r)]||0)>=lim(r)||sd.has(uk(r))))return;const sav=cur-(base+marg(S,oIng(o,riceFor(o,sl)),sl.mul));if(sav<=0.5)return;const w=sav-o.parts.reduce((a,x)=>a+(x.kind==='V'?0:(S.used[uk(x)]||0)),0)*9000;if(!bst||w>bst.w)bst={i,o,sav,w}});
-   put(S,sl,keep)});
-  if(!bst||bst.sav<=0.5)break;const sl=S.slots[bst.i];take(S,sl);put(S,sl,bst.o)}
+ if(total(S)<=st.bud)return;
+ const ids=Object.keys(ING),ix={},N=ids.length,sp=new Float64Array(N),pr=new Float64Array(N),need=new Float64Array(N),kand={};
+ ids.forEach((id,i)=>{ix[id]=i;sp[i]=ING[id].st;pr[i]=S.c.pan.has(id)?0:ING[id].p/1000});
+ const C=(i,g)=>g<=1e-6?0:Math.ceil(g/sp[i]-1e-9)*sp[i]*pr[i],K=sl=>sl.m+'|'+(sl.mul||S.P)+(st.kcal?'|'+Math.round(sl.share):'');
+ S.slots.forEach(sl=>{const k=K(sl);if(kand[k])return;const n={},mul=sl.mul||S.P;
+  kand[k]=(S.pool[sl.m]||[]).map(o=>{const g=oIng(o,riceFor(o,sl));return[rawC(S,g),o,g]}).sort((a,b)=>a[0]-b[0]).filter(x=>{const q=uk(x[1].parts[0]);n[q]=(n[q]||0)+1;return n[q]<=5}).slice(0,400)
+   .map(([c,o,g])=>{const e=Object.keys(g);return{o,u:o.parts.map(uk),l:o.parts.map(lim),x:Int32Array.from(e,z=>ix[z]),g:Float64Array.from(e,z=>g[z]*mul)}})});
+ for(let it=0;it<200;it++){
+  let cur=0;need.fill(0);for(const id in S.need){need[ix[id]]=S.need[id];cur+=C(ix[id],S.need[id])}
+  if(cur<=st.bud)break;let bst=null;
+  S.slots.forEach((sl,i)=>{if(!sl.o||sl.lock)return;const mul=sl.mul||S.P,fam=!ISB(sl.m)&&sl.m!=='f';let base=cur;
+   for(const id in sl.ing){const q=ix[id];base-=C(q,need[q]);need[q]-=sl.ing[id]*mul;base+=C(q,need[q])}
+   const own=sl.o.parts.map(uk);own.forEach(q=>S.used[q]--);
+   const sd=new Set();if(fam)S.slots.forEach(x=>{if(x!==sl&&x.o&&x.di===sl.di&&!ISB(x.m)&&x.m!=='f')x.o.parts.forEach(r=>sd.add(uk(r)))});
+   for(const c of kand[K(sl)]){if(c.o.key===sl.o.key)continue;let no=false;for(let a=0;a<c.u.length;a++)if((S.used[c.u[a]]||0)>=c.l[a]||sd.has(c.u[a])){no=true;break}if(no)continue;
+    let b=base;for(let a=0;a<c.x.length;a++){const q=c.x[a];b+=C(q,need[q]+c.g[a])-C(q,need[q])}
+    const sav=cur-b;if(sav<=.5)continue;const w=sav-(fam&&(S.used[c.u[0]]||0)>0?1e7:0);if(!bst||w>bst.w)bst={i,o:c.o,w}}
+   own.forEach(q=>S.used[q]++);for(const id in sl.ing)need[ix[id]]+=sl.ing[id]*mul});
+  const q=S.slots.filter(s=>s.lock).sort((a,b)=>a.lock-b.lock)[0];
+  if(!bst){if(!q)break;q.lock=0;continue}
+  if(bst.w<0&&q&&q.lock<3){q.lock=0;continue}
+  const sl=S.slots[bst.i];take(S,sl);put(S,sl,bst.o)}
  if(total(S)>st.bud)S.notes.push(`Dengan batasan yang dipilih, menu termurah yang bisa disusun masih ${rp(total(S))}, di atas budget ${rp(st.bud)}. Coba tambah budget, kurangi waktu makan, atau isi stok dapur.`)}
 function swap(i){const sl=R.slots[i],cur=sl.o;take(R,sl);
  const c=scoreAll(R,sl).filter(x=>!cur||x.o.key!==cur.key).sort((a,b)=>b.s-a.s).slice(0,6);
