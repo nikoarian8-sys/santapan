@@ -294,6 +294,9 @@ input[type=range]{width:100%;accent-color:var(--pri);height:32px;margin:14px 0 2
 .shbg{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:50}.shbg.an{animation:fade .2s}
 .sheet{background:var(--sur);width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:26px 26px 0 0}.an .sheet{animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:.5}}@keyframes fade{from{opacity:0}}
+.gsb{z-index:60}.gsb .sheet{height:min(86vh,760px)}.gsh{position:sticky;top:0;background:var(--sur);padding:18px 20px 12px;z-index:2;border-bottom:1px solid var(--line)}.gsx{display:flex;align-items:center;justify-content:space-between;gap:10px}.gsx h2{font-size:22px;font-weight:800}.gsh .search{margin-top:12px}
+.gsl{padding:2px 20px 26px}.gsr{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:11px 0;border-bottom:1px solid var(--line)}.gsr>svg,.gsr>.art{flex:none;width:52px;height:52px}.gst{flex:1;min-width:0}.gst .nm{display:block;font-weight:700;line-height:1.3}.gst .nm small{font-weight:500;color:var(--mut)}.gst .mt{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}.gst .ml{display:block;font-size:12px;font-weight:700;color:var(--pri)}
+.gsd{flex:none;text-align:right;font-size:13px;font-weight:700;color:var(--mut);white-space:nowrap}.gsd.dn{color:var(--pri)}.gsd.ov{color:#b4431f}.gsd small{display:block;font-weight:600;font-size:11.5px}
 .shero{position:relative;background:var(--s1);display:grid;place-items:center;padding:26px 0 18px}
 .shero .art{width:190px;height:190px}
 .shero .ib{position:absolute;top:12px;right:12px;background:var(--sur)}
@@ -595,9 +598,30 @@ function fixBudget(S){
   if(bst.w<0&&q&&q.lock<3){q.lock=0;continue}
   const sl=S.slots[bst.i];take(S,sl);put(S,sl,bst.o)}
  if(total(S)>st.bud)S.notes.push(`Dengan batasan yang dipilih, menu termurah yang bisa disusun masih ${rp(total(S))}, di atas budget ${rp(st.bud)}. Coba tambah budget, kurangi waktu makan, atau isi stok dapur.`)}
-function swap(i){const sl=R.slots[i],cur=sl.o;take(R,sl);
- const c=scoreAll(R,sl).filter(x=>!cur||x.o.key!==cur.key).sort((a,b)=>b.s-a.s).slice(0,6);
- sl.k=((sl.k||0)+1)%Math.max(1,c.length);put(R,sl,c.length?c[sl.k].o:cur);render()}
+/* Kotak saran saat tombol Ganti diketuk: saran terbaik, efek ke belanja, dan pencarian */
+let gs=null,gsAn=false;
+function openGs(i){const sl=R.slots[i];if(!sl)return;const cur=sl.o;if(cur)take(R,sl);const L=scoreAll(R,sl).sort((a,b)=>b.s-a.s).map(x=>x.o);if(cur)put(R,sl,cur);gs={i,L,q:'',t:total(R)};gsAn=true}
+function gsPick(){const sl=R.slots[gs.i],cur=sl.o,w=gs.q.toLowerCase().split(/\s+/).filter(Boolean),seen=new Set(),out=[],nm=o=>o.parts.map(r=>r.n).join(' ').toLowerCase();
+ if(w.length){const hit=(t)=>w.every(x=>t.includes(x)),A=[],B=[],C=[];
+  gs.L.forEach(o=>{if(cur&&o.key===cur.key)return;if(hit(o.parts[0].n.toLowerCase()))A.push(o);else if(hit(nm(o)))B.push(o);else if(hit(nm(o)+' '+o.parts.flatMap(r=>Object.keys(r.ing)).map(id=>ING[id].n.toLowerCase()).join(' ')))C.push(o)});
+  for(const o of A.concat(B,C)){const k=o.parts[0].id;if(seen.has(k))continue;seen.add(k);out.push(o);if(out.length>=20)break}return out}
+ return out}
+/* tanpa pencarian: 8 saran. Yang masih muat di budget didahulukan (dicari di semua kombinasi), paling banyak 2 per jenis protein */
+function gsTop(sl){const cur=sl.o,mul=sl.mul||R.P,pc={},A=[],B=[],seen=new Set(cur?[uk(cur.parts[0])]:[]),meal=MEALS.includes(sl.m),pv=sl.pv&&gs.L.find(o=>o.key===sl.pv);
+ if(pv)seen.add(uk(pv.parts[0]));if(cur)take(R,sl);const base=total(R),lim2=Math.max(st.bud,gs.t)+1,t0=performance.now();
+ const add=(o,T)=>{const k=uk(o.parts[0]),p=prot(o)||'-';if(meal&&(pc[p]||0)>=2)return;seen.add(k);pc[p]=(pc[p]||0)+1;T.push(o)};
+ for(const o of gs.L){if(A.length>=6||performance.now()-t0>250)break;if(seen.has(uk(o.parts[0])))continue;if(base+marg(R,oIng(o,riceFor(o,sl)),mul)<=lim2)add(o,A)}
+ for(const o of gs.L){if(A.length+B.length>=8)break;if(!seen.has(uk(o.parts[0])))add(o,B)}
+ if(cur)put(R,sl,cur);return(pv?[pv]:[]).concat(A,B)}
+function gsList(){const sl=R.slots[gs.i],cur=sl.o,L=gs.q?gsPick():gsTop(sl),bk=ISB(sl.m)?BSTAGE[st.btahap||'b9'].k:1;if(cur)take(R,sl);
+ const x=L.map(o=>{put(R,sl,o);const v={o,rice:o.rice,t:total(R),k:kcalOf(sl.ing)*bk,c:optCost(sl)*bk};take(R,sl);return v});if(cur)put(R,sl,cur);
+ if(!x.length)return`<p class="sub" style="padding:18px 0">Tidak ketemu, atau tidak cocok dengan alat, diet, dan bahan yang kamu pilih. Coba kata lain, misalnya “telur” atau “sop”.</p>`;
+ return x.map(v=>{const [a,b]=v.o.parts,d=Math.round(v.t-gs.t),ov=v.t>st.bud&&d>0;return`<button class="gsr" data-act="gspick" data-v="${esc(v.o.key)}">${dishArt(v.o.parts,v.o.rice)}<span class="gst">${!gs.q&&v.o.key===sl.pv?'<span class="ml">Sebelumnya</span>':''}<span class="nm">${esc(a.n)}${b?` <small>+ ${esc(b.n)}</small>`:''}</span><span class="mt">${Math.max(...v.o.parts.map(r=>r.min))} mnt · ${Math.round(v.k)} kkal · ${rp(v.c)}/porsi</span></span><span class="gsd ${ov?'ov':d<0?'dn':''}">${Math.abs(d)<100?'Belanja sama':(d>0?'+':'−')+rp(Math.abs(d))}${ov?'<small>lewat budget</small>':''}</span></button>`}).join('')}
+function gsHTML(){const sl=R.slots[gs.i],an=gsAn;gsAn=false;return`<div class="shbg gsb${an?' an':''}" data-act="gsclose"><div class="sheet" role="dialog" aria-modal="true" aria-label="Pilih menu pengganti"><div class="gsh"><div class="gsx"><h2>Ganti dengan apa?</h2><button class="ib" data-act="gsclose" aria-label="Tutup">${ic('close')}</button></div>
+ <p class="mini">${MEAL_UI[sl.m][0]}${sl.o?` sekarang: <b>${esc(sl.o.parts.map(r=>r.n).join(' + '))}</b>`:''}</p>
+ <div class="search">${ic('search')}<input id="gq" placeholder="Cari menu atau bahan, misalnya telur" value="${esc(gs.q)}" autocomplete="off" aria-label="Cari menu"></div></div>
+ <div class="gsl" id="gsl">${gsList()}</div></div></div>`}
+function gsDo(key){const sl=R.slots[gs.i],old=sl.o,o=gs.L.find(x=>x.key===key);if(!o)return;if(old)take(R,sl);put(R,sl,o);sl.pv=old?old.key:'';track('ganti',{dari:old?old.parts.map(r=>r.id).join('+'):'',ke:o.parts.map(r=>r.id).join('+'),waktu:sl.m,cari:gs.q?1:0});gs=null;sv=0;savePlan()}
 
 
 const $=s=>document.querySelector(s);
@@ -610,7 +634,8 @@ lele:['fish','#6e7b6a'],nila:['fish','#8a9aa3'],kembung:['fish','#6f8fa8'],tongk
 telur:['egg','#f3d9b1'],susu:['bottle','#f4f4ef'],keju:['block','#f6c945'],mentega:['block','#f7dc6f'],tahu:['block','#f6f1e3'],tempe:['block','#d8bd7a'],kacang:['dots','#c89c62'],kcijo:['dots','#7fae4e'],
 bayam:['leaf','#3f8f3a'],kangkung:['leaf','#4f9a3a'],sawi:['leaf','#5fa64a'],pakcoy:['leaf','#7cbf5a'],kol:['round','#b7d98b'],wortel:['long','#f08a2c'],buncis:['long','#5aa543'],kcpj:['long','#4c8f3a'],labu:['round','#b9d68a'],terong:['long','#6b3d7d'],tauge:['dots','#f1eccd'],brokoli:['round','#3f8f3a'],jamur:['round','#d9cdb8'],tomat:['round','#e5483a'],timun:['long','#5d9b48'],selada:['leaf','#9fd06a'],dsingkong:['leaf','#2f7a3a'],nangka:['round','#c8c06a'],
 pisang:['banana','#f4cf3a'],pepaya:['round','#f39a4a'],bm:['round','#b4495e'],bp:['round','#efe8dc'],bombay:['round','#d9a76a'],cmk:['long','#d63a2c'],cmb:['long','#e2452f'],crw:['long','#e0302a'],dbawang:['long','#6bb24a'],seledri:['leaf','#5fae45'],jahe:['round','#d8b27a'],lengkuas:['round','#e8c9a9'],kunyit:['long','#e8a23a'],serai:['long','#b6cf7a'],dsalam:['leaf','#4f7f3a'],djeruk:['leaf','#3f8a3a'],dkunyit:['leaf','#7fa83a'],ketumbar:['dots','#b98a50'],merica:['dots','#8a7a66'],pala:['dots','#8a5a34'],cengkih:['dots','#5c3a26'],ebi:['dots','#e8895a'],rempah:['leaf','#4f7f3a'],jnipis:['round','#8cc152'],
-kelapa:['round','#f3efe6'],kemiri:['dots','#efe4cf'],bkering:['dots','#9a6a3d'],asam:['block','#6b3a24'],terasi:['block','#7a4a3a'],santan:['pack','#f6f4ee'],kecap:['bottle','#3b2a22'],stiram:['bottle','#4a3326'],stomat:['bottle','#d8402e'],gula:['pack','#f7f7f2'],gmerah:['block','#8b5a2b'],garam:['pack','#eef1f4'],minyak:['bottle','#f2c94c'],kaldu:['pack','#f2b43a'],dpisang:['leaf','#5f9e3f']};
+kelapa:['round','#f3efe6'],kemiri:['dots','#efe4cf'],bkering:['dots','#9a6a3d'],asam:['block','#6b3a24'],terasi:['block','#7a4a3a'],santan:['pack','#f6f4ee'],kecap:['bottle','#3b2a22'],stiram:['bottle','#4a3326'],stomat:['bottle','#d8402e'],gula:['pack','#f7f7f2'],gmerah:['block','#8b5a2b'],garam:['pack','#eef1f4'],minyak:['bottle','#f2c94c'],kaldu:['pack','#f2b43a'],dpisang:['leaf','#5f9e3f'],
+chj:['long','#5f9e3f'],kemangi:['leaf','#5aa543'],oncom:['block','#d98a4a'],tapioka:['pack','#f3f1ea'],bandeng:['fish','#8fa3ad'],kluwek:['dots','#4a3428'],nanas:['round','#f0c43a'],bengkuang:['round','#ead9b5'],labuk:['round','#ee9a35'],arborio:['pack','#f0e6cc'],cream:['bottle','#f3ecd9'],parmesan:['block','#f0d27a'],mozza:['block','#f6efd8'],kejuslice:['block','#f8c63c'],creamcheese:['block','#f3ead6'],butter:['block','#f5d968'],smokedbeef:['steak','#a8503f'],mayo:['bottle','#f2e6b8'],savoiardi:['long','#e3bd7c'],biskuitmarie:['round','#d9a860'],kopi:['dots','#5a3a26'],coklat:['pack','#6b4128'],maizena:['pack','#f4e9c2'],rotiburger:['round','#d8994f'],dori:['fish','#e3cfc0'],kakap:['fish','#d8756a'],nilafil:['fish','#c9b3a8'],kerang:['dots','#3f7a63'],paprika:['round','#dc4632'],polong:['dots','#6fb04a'],ramen:['pack','#eec25a'],udon:['pack','#f1e6cf'],kecapasin:['bottle','#5a3325'],mirin:['bottle','#e0b45c'],karejp:['block','#a8692e'],kulitgyoza:['round','#efe2c4'],cuka:['bottle','#dfe6dc'],madu:['bottle','#e09a2b'],kacmerah:['dots','#9a3b32'],tteok:['long','#f1e9dd'],gochujang:['bottle','#b8321f'],ramyun:['pack','#e0542f'],kimchi:['leaf','#dd5a35'],soun:['pack','#dfe3df'],kecapikan:['bottle','#b9772f'],kwetiau:['pack','#efe3c6'],pandan:['leaf','#3f9a4a'],ketan:['pack','#f4f0e2'],mangga:['round','#f2b234'],pepayamuda:['round','#a9cb7c'],kelapamuda:['round','#cfe0b4'],kayumanis:['long','#a5673a'],iga:['steak','#a63a31'],krecek:['block','#d99a55'],kerupuk:['round','#f0a98a'],petis:['bottle','#3a2a26'],kambing:['steak','#a9443c'],tenggiri:['fish','#7f97a8'],kulitlumpia:['round','#f0dfba'],rebung:['long','#ecdca6'],meses:['dots','#5b3524'],bakingsoda:['pack','#e6eef2'],semangka:['round','#e0504a'],melon:['round','#b9d98a'],jeruk:['round','#f2932b'],apel:['round','#d63f38'],alpukat:['round','#7ba24a'],jambu:['round','#ea8f94'],salak:['round','#7b4a2e'],buahnaga:['round','#d8407f'],pir:['round','#cfd46a'],anggur:['dots','#6f3f86'],agar:['pack','#e7dfec'],andaliman:['dots','#5d7a3a'],bakso:['round','#b89a86'],bawal:['fish','#9aa7ae'],bebek:['drum','#b8714a'],berasmerah:['pack','#b5614a'],bpepaya:['leaf','#c9cf8a'],buntut:['steak','#9c3a30'],crabstick:['long','#ee7a5f'],dkari:['leaf','#3f7f3f'],dpepaya:['leaf','#3f8a4f'],emping:['round','#e6c88c'],gabus:['fish','#5f6a5c'],granola:['dots','#c08a4a'],gurame:['fish','#b58a5a'],hatisapi:['steak','#7a2f2a'],ikanmas:['fish','#e08a3a'],jengkol:['round','#8a5a3f'],kailan:['leaf','#3f8f55'],kari:['pack','#dba32e'],kencur:['round','#dcbf8f'],kornet:['steak','#c8665a'],lemon:['round','#f4d63c'],lobak:['long','#f0f1e8'],lontong:['long','#cfe0b0'],mibasah:['pack','#f3cf52'],miso:['pack','#c08848'],nori:['block','#2f4a38'],odeng:['long','#dfb27a'],oyong:['long','#6fa84a'],pakis:['leaf','#4a8a3a'],patin:['fish','#8d9aa0'],puyuh:['egg','#d9c3a0'],ragi:['pack','#dcc49a'],sagu:['pack','#f1ede4'],salmon:['steak','#f08a66'],sawip:['leaf','#d5e3a0'],tketan:['pack','#f5f2ea'],tortila:['round','#ecd29a'],tuna:['fish','#c98a80'],wijen:['dots','#ead9ae'],yogurt:['bottle','#f3f0ea'],kikil:['block','#d9bd94'],telurikan:['dots','#f09a4a'],selaikacang:['bottle','#b97f45'],mwijen:['bottle','#a8712e'],skm:['bottle','#f1e7cc'],cumiasinan:['fish','#c9a98f'],bubukcabai:['pack','#cf3a24']};
 const tok=id=>{const t=TOK[id]||['round','#ccc'];return`<svg style="color:${t[1]}" aria-hidden="true"><use href="#s-${t[0]}"/></svg>`};
 const IC={
  back:'<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -886,8 +911,8 @@ function render(keep){applyRam();const y=scrollY;if(view==='wiz')track('step'+(s
  if(!DB){a.innerHTML=top()+`<main class="body gen"><p class="sub">${esc(DBERR||'Memuat database…')}</p></main>`;return}
  a.innerHTML=view==='home'?home():view==='wiz'?wiz():view==='gen'?gen(genK):view==='db'?dbv():plan();
  const shY=document.querySelector('.sheet')?.scrollTop||0;
- if(hlp!=null&&!fb)a.insertAdjacentHTML('beforeend',helpHTML());if(fb)a.insertAdjacentHTML('beforeend',fbHTML());if(sheet!=null&&R){a.insertAdjacentHTML('beforeend',sheetHTML());const sh=document.querySelector('.sheet');if(sh&&keep)sh.scrollTop=shY}
- document.body.style.overflow=sheet!=null||fb?'hidden':'';
+ if(hlp!=null&&!fb)a.insertAdjacentHTML('beforeend',helpHTML());if(fb)a.insertAdjacentHTML('beforeend',fbHTML());if(sheet!=null&&R){a.insertAdjacentHTML('beforeend',sheetHTML());const sh=document.querySelector('.sheet');if(sh&&keep)sh.scrollTop=shY}if(gs&&R&&view==='plan')a.insertAdjacentHTML('beforeend',gsHTML());
+ document.body.style.overflow=sheet!=null||fb||gs?'hidden':'';
  if(keep)scrollTo(0,y);
  if(view==='wiz'&&step===8)calcMin()}
 let genK=0;
@@ -974,7 +999,9 @@ document.addEventListener('click',e=>{
   case'fbsend':post({type:'fb',rating:fb.r,pesan:($('#fbt')?.value||'').slice(0,2000),kontak:($('#fbc')?.value||'').slice(0,120),data:JSON.stringify(planSum())});fb={sent:1};break;
   case'stab':stab=v;break;
   case'sv':sv=Math.max(1,Math.min(30,(sv||Math.round(R.P))+ +v));break;
-  case'swap':{const x=R.slots[+b.dataset.i],old=x&&x.o?x.o.parts.map(r=>r.id).join('+'):'';swap(+b.dataset.i);track('ganti',{dari:old,ke:x&&x.o?x.o.parts.map(r=>r.id).join('+'):'',waktu:x&&x.m})}sv=0;savePlan();break;
+  case'swap':track('buka_ganti',null,true);openGs(+b.dataset.i);break;
+  case'gspick':gsDo(v);break;
+  case'gsclose':if(b.classList.contains('shbg')&&e.target!==b)return;gs=null;break;
   case'openplan':{const pl=loadPlans().find(x=>x.id===v);if(pl){track('buka_rencana',{umur_hari:Math.round((Date.now()-(pl.t||Date.now()))/864e5)});R=restore(pl);view='plan';sheet=null;keep=false}break}
   case'delplan':delPlan(v);break;
   case'share':{track('tautan');const url=shareLink(),m=$('#shmsg');const done=t=>{if(m)m.textContent=t};if(navigator.share){navigator.share({title:'Rencana masak Santapan',text:'Menu seminggu dari Santapan',url}).catch(()=>{})}else navigator.clipboard.writeText(url).then(()=>done('Tautan disalin'),()=>done('Tidak bisa menyalin di sini'));return}
@@ -988,11 +1015,12 @@ document.addEventListener('click',e=>{
  }
  save();render(keep);if(!keep)scrollTo(0,0)});
 document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='gq'&&gs){gs.q=t.value.trim();const l=$('#gsl');l.innerHTML=gsList();l.closest('.sheet').scrollTop=0;return}
  if(t.id==='dq'||t.id==='pq'||t.id==='dbq'){if(t.id==='dq')dq=t.value;else if(t.id==='pq')pq=t.value;else dbq=t.value;const pos=t.selectionStart;render(true);const n=$('#'+t.id);n.focus();n.setSelectionRange(pos,pos)}
  if(t.id==='bud'||t.id==='budr'){st.bud=+t.value.replace(/\D/g,'')||0;save();if(t.id==='budr'){const m=$('#bud');m.value='Rp'+st.bud.toLocaleString('id-ID')}else{const r=$('#budr');r.value=st.bud}if(minC!=null){const r=$('#roomBox');r.innerHTML=roomHTML()}}
  if(t.id==='kcin'){st.kcal=Math.min(5000,+t.value.replace(/\D/g,'')||0);save()}});
 document.addEventListener('change',e=>{if(e.target.id==='bud')e.target.value='Rp'+st.bud.toLocaleString('id-ID');if(e.target.id==='kcin'){if(!st.kcal)st.kcal=2000;render(true)}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet!=null){sheet=null;render(true)}if(e.key==='Enter'&&e.target.id==='dq'&&dq.trim()){e.preventDefault();$('[data-act=disT]')?.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&gs){gs=null;render(true);return}if(e.key==='Escape'&&sheet!=null){sheet=null;render(true)}if(e.key==='Enter'&&e.target.id==='dq'&&dq.trim()){e.preventDefault();$('[data-act=disT]')?.click()}});
 window.__T={shareLink:()=>shareLink(),setR:x=>{R=x},build,setSt:s=>{st=Object.assign(DEF(),s);syncGrid()},total,get ING(){return ING},get RCP(){return RCP},get st(){return st},loadDB,recipeText,comps};
 render();fetchDB().then(()=>{try{const q=new URLSearchParams(location.search).get('p');{const u=new URLSearchParams(location.search);track('buka',{...VIS,rencana_tersimpan:loadPlans().length,dari_tautan:q?1:0,sumber:u.get('utm_source')||'',medium:u.get('utm_medium')||'',kampanye:u.get('utm_campaign')||''})}if(q&&DB){const o=b64d(q);R=restore(o);R.id=Date.now().toString(36);R.t=Date.now();savePlan();view='plan';try{history.replaceState(null,'',location.pathname)}catch(e){}}}catch(e){}render()});
 }
