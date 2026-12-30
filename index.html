@@ -604,7 +604,8 @@ function openGs(i){const sl=R.slots[i];if(!sl)return;const cur=sl.o;if(cur)take(
 function gsPick(){const sl=R.slots[gs.i],cur=sl.o,w=gs.q.toLowerCase().split(/\s+/).filter(Boolean),seen=new Set(),out=[],nm=o=>o.parts.map(r=>r.n).join(' ').toLowerCase();
  if(w.length){const hit=(t)=>w.every(x=>t.includes(x)),A=[],B=[],C=[];
   gs.L.forEach(o=>{if(cur&&o.key===cur.key)return;if(hit(o.parts[0].n.toLowerCase()))A.push(o);else if(hit(nm(o)))B.push(o);else if(hit(nm(o)+' '+o.parts.flatMap(r=>Object.keys(r.ing)).map(id=>ING[id].n.toLowerCase()).join(' ')))C.push(o)});
-  for(const o of A.concat(B,C)){const k=o.parts[0].id;if(seen.has(k))continue;seen.add(k);out.push(o);if(out.length>=20)break}return out}
+  const all=A.concat(B,C),mul=sl.mul||R.P,by=new Map();all.forEach(o=>{const k=o.parts[0].id;if(!by.has(k))by.set(k,[]);by.get(k).push(o)});if(cur)take(R,sl);const base=total(R),mx=Math.max(st.bud,gs.t)+1;
+  for(const g of by.values()){if(out.length>=20)break;out.push(g.slice(0,60).find(o=>base+marg(R,oIng(o,riceFor(o,sl)),mul)<=mx)||g[0])}if(cur)put(R,sl,cur);return out}
  return out}
 /* tanpa pencarian: 8 saran. Yang masih muat di budget didahulukan (dicari di semua kombinasi), paling banyak 2 per jenis protein */
 function gsTop(sl){const cur=sl.o,mul=sl.mul||R.P,pc={},A=[],B=[],seen=new Set(cur?[uk(cur.parts[0])]:[]),meal=MEALS.includes(sl.m),pv=sl.pv&&gs.L.find(o=>o.key===sl.pv);
@@ -619,7 +620,7 @@ function gsList(){const sl=R.slots[gs.i],cur=sl.o,L=gs.q?gsPick():gsTop(sl),bk=I
  return x.map(v=>{const [a,b]=v.o.parts,d=Math.round(v.t-gs.t),ov=v.t>st.bud&&d>0;return`<button class="gsr" data-act="gspick" data-v="${esc(v.o.key)}">${dishArt(v.o.parts,v.o.rice)}<span class="gst">${!gs.q&&v.o.key===sl.pv?'<span class="ml">Sebelumnya</span>':''}<span class="nm">${esc(a.n)}${b?` <small>+ ${esc(b.n)}</small>`:''}</span><span class="mt">${Math.max(...v.o.parts.map(r=>r.min))} mnt · ${Math.round(v.k)} kkal · ${rp(v.c)}/porsi</span></span><span class="gsd ${ov?'ov':d<0?'dn':''}">${Math.abs(d)<100?'Belanja sama':(d>0?'+':'−')+rp(Math.abs(d))}${ov?'<small>lewat budget</small>':''}</span></button>`}).join('')}
 function gsHTML(){const sl=R.slots[gs.i],an=gsAn;gsAn=false;return`<div class="shbg gsb${an?' an':''}" data-act="gsclose"><div class="sheet" role="dialog" aria-modal="true" aria-label="Pilih menu pengganti"><div class="gsh"><div class="gsx"><h2>Ganti dengan apa?</h2><button class="ib" data-act="gsclose" aria-label="Tutup">${ic('close')}</button></div>
  <p class="mini">${MEAL_UI[sl.m][0]}${sl.o?` sekarang: <b>${esc(sl.o.parts.map(r=>r.n).join(' + '))}</b>`:''}</p>
- <div class="search">${ic('search')}<input id="gq" placeholder="Cari menu atau bahan, misalnya telur" value="${esc(gs.q)}" autocomplete="off" aria-label="Cari menu"></div></div>
+ <div class="search">${ic('search')}<input id="gq" placeholder="Cari menu atau bahan…" value="${esc(gs.q)}" autocomplete="off" aria-label="Cari menu"></div></div>
  <div class="gsl" id="gsl">${gsList()}</div></div></div>`}
 function gsDo(key){const sl=R.slots[gs.i],old=sl.o,o=gs.L.find(x=>x.key===key);if(!o)return;if(old)take(R,sl);put(R,sl,o);sl.pv=old?old.key:'';track('ganti',{dari:old?old.parts.map(r=>r.id).join('+'):'',ke:o.parts.map(r=>r.id).join('+'),waktu:sl.m,cari:gs.q?1:0});gs=null;sv=0;savePlan()}
 
