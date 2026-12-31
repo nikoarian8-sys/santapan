@@ -201,7 +201,7 @@ h1,h2,h3,p{margin:0}h1,h2{text-wrap:balance;line-height:1.12}
 .pills button{flex:none;border-radius:999px;padding:7px 16px;min-height:38px;font-weight:600;font-size:14px;background:var(--s1);color:var(--mut)}
 .pills button[aria-pressed=true]{background:var(--pri);color:#fff}
 .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
-.ks{margin:22px 0 0}.ks h2{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;margin:0 0 10px}.ks h2 svg{width:34px;height:34px;flex:none}.ks h2 svg:not(.kic){width:26px;height:26px;margin:4px;color:var(--kun)}
+.ks{margin:22px 0 0}.kpil{background:var(--s1);border-radius:18px;padding:14px 14px 16px}.ks.kpil h2 svg:not(.kic){color:var(--pri)}.ks h2{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;margin:0 0 10px}.ks h2 svg{width:34px;height:34px;flex:none}.ks h2 svg:not(.kic){width:26px;height:26px;margin:4px;color:var(--kun)}
 .chip.more{border-style:dashed;color:var(--pri2)}
 .money{display:block;width:100%;text-align:center;font-size:clamp(42px,10vw,64px);font-weight:800;border:0;background:none;padding:0;outline:0}
 .money:focus{text-decoration:underline;text-decoration-color:var(--pri);text-underline-offset:8px}
@@ -760,13 +760,14 @@ const S_=[
    const sel=qs.filter(on).map(chipQ).join('')+extra,rest=qs.filter(x=>!on(x)).map(chipQ).join('');
    return`${sel?`<p class="lab">Dipilih</p><div class="chips" style="margin-bottom:18px">${sel}</div><p class="lab">Pilihan lain</p>`:''}<div class="chips">${rest}</div>`})()}`},
  ()=>{const all=Object.values(ING).filter(i=>i.id!=='babi'||!st.diet.includes('halal')),chip=i=>`<button class="chip" data-act="pan" data-v="${i.id}" ${pressed(has(st.pan,i.id))}>${esc(i.n)}</button>`,q=pq.trim().toLowerCase(),
-   sec=(k,t,L)=>`<section class="ks"><h2>${k==='*'?ic('star'):kic(k)}${t}</h2><div class="chips">${L}</div></section>`;let b;
-  if(q){const f=all.filter(i=>i.n.toLowerCase().includes(q)).sort((x,y)=>pakai(y.id)-pakai(x.id));b=`<div class="chips" style="margin-top:4px">${f.map(chip).join('')||'<p class="cap">Tidak ada bahan yang cocok.</p>'}</div>`}
-  else b=sec('*','Paling sering ada',SERING.filter(id=>ING[id]).map(id=>chip(ING[id])).join('')+`<button class="chip more" data-act="staples">+ Semua bumbu dasar</button>`)
-   +Object.keys(CAT).map(c=>{const L=all.filter(i=>i.c===c&&!SERING.includes(i.id)).sort((x,y)=>pakai(y.id)-pakai(x.id)),o=kbuka.has(c)||L.length<=11,S=o?L:L.filter((i,n)=>n<9||has(st.pan,i.id)),r=L.length-S.length;
-    return sec(c,CAT[c],S.map(chip).join('')+(r?`<button class="chip more" data-act="kbuka" data-v="${c}">+ ${r} lainnya</button>`:''))}).join('');
+   sudah=st.pan.filter(x=>x.id&&ING[x.id]).map(x=>ING[x.id]),blm=i=>!has(st.pan,i.id),atas=sudah.length?`<section class="ks kpil" data-c="pil"><h2>${ic('check')}Sudah ada · ${sudah.length}</h2><div class="chips">${sudah.map(chip).join('')}</div></section>`:'',
+   sec=(k,t,L)=>`<section class="ks" data-c="${k}"><h2>${k==='*'?ic('star'):kic(k)}${t}</h2><div class="chips">${L}</div></section>`;let b;
+  if(q){const f=all.filter(i=>blm(i)&&i.n.toLowerCase().includes(q)).sort((x,y)=>pakai(y.id)-pakai(x.id));b=`<div class="chips" style="margin-top:18px">${f.map(chip).join('')||(sudah.some(i=>i.n.toLowerCase().includes(q))?'':'<p class="cap">Tidak ada bahan yang cocok.</p>')}</div>`}
+  else b=sec('*','Paling sering ada',SERING.filter(id=>ING[id]&&blm(ING[id])).map(id=>chip(ING[id])).join('')+(STAPLE.every(id=>has(st.pan,id))?'':`<button class="chip more" data-act="staples">+ Semua bumbu dasar</button>`))
+   +Object.keys(CAT).map(c=>{const L=all.filter(i=>i.c===c&&blm(i)&&!SERING.includes(i.id)).sort((x,y)=>pakai(y.id)-pakai(x.id)),o=kbuka.has(c)||L.length<=11,S=o?L:L.slice(0,9),r=L.length-S.length;
+    return !L.length?'':sec(c,CAT[c],S.map(chip).join('')+(r?`<button class="chip more" data-act="kbuka" data-v="${c}">+ ${r} lainnya</button>`:''))}).join('');
   return`<h1 class="q">Apa yang sudah ada di rumah?</h1><p class="sub">Tidak masuk daftar belanja, dan menu yang memakainya diutamakan.</p>
-  <div class="search">${ic('search')}<input id="pq" placeholder="Cari bahan…" value="${esc(pq)}" autocomplete="off" aria-label="Cari bahan"></div>${b}`},
+  <div class="search">${ic('search')}<input id="pq" placeholder="Cari bahan…" value="${esc(pq)}" autocomplete="off" aria-label="Cari bahan"></div>${atas}${b}`},
  ()=>{syncGrid();const n=st.grid.flat().filter(x=>x).length,ok=minC!=null,room=ok?st.bud-minC:0;
   return`<h1 class="q">Budget belanja ${st.len===7?'seminggu':st.len+' hari'}</h1><p class="sub">${st.ad} dewasa${st.ki?` · ${st.ki} anak`:''} · ${rangeTxt(st)} · ${n} kali masak</p>
   <label for="bud" class="cap" style="display:block">ketuk angka untuk mengetik</label><input id="bud" class="money" inputmode="numeric" value="Rp${st.bud.toLocaleString('id-ID')}">
@@ -1009,7 +1010,9 @@ document.addEventListener('click',e=>{
   case'shimg':track('shimg');shareImg();return;
   case'copyr':{const sl=R.slots[sheet],bbx=ISB(sl.m);copy(recipeText(sl,(sv||(bbx?Math.max(1,st.bayi):Math.round(R.P)))*(bbx?BSTAGE[st.btahap||'b9'].k:1)),'#cpr');return}
  }
- save();render(keep);if(!keep)scrollTo(0,0)});
+ /* stok dapur: pilihan pindah ke atas; kalau bagian atas tidak terlihat, tahan posisi layar */
+ let jk=null;if(a==='pan'&&$('#pq')&&$('#pq').getBoundingClientRect().bottom<0){const s=b.closest('.ks');if(s&&s.dataset.c!=='pil')jk=[s.dataset.c,s.getBoundingClientRect().top]}
+ save();render(keep);if(!keep)scrollTo(0,0);if(jk){const s=document.querySelector(`.ks[data-c="${jk[0]}"]`);if(s)scrollBy(0,s.getBoundingClientRect().top-jk[1])}});
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='gq'&&gs){gs.q=t.value.trim();const l=$('#gsl');l.innerHTML=gsList();l.closest('.sheet').scrollTop=0;return}
  if(t.id==='dq'||t.id==='pq'||t.id==='dbq'){if(t.id==='dq')dq=t.value;else if(t.id==='pq')pq=t.value;else dbq=t.value;const pos=t.selectionStart;render(true);const n=$('#'+t.id);n.focus();n.setSelectionRange(pos,pos)}
